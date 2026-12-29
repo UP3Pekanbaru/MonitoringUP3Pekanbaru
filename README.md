@@ -19,7 +19,7 @@ Kedua Google Sheet dibagikan **"Siapa saja yang memiliki link – Pelihat"**.
 
 ## Hosting (GitHub Pages)
 Settings → Pages → Source: *Deploy from a branch* → Branch `main` / folder `/ (root)` → Save.
-Situs tersedia di `https://ahmadajiprayitno-cyber.github.io/MonitoringUP3Pekanbaru/`.
+Situs tersedia di `https://up3pekanbaru.github.io/MonitoringUP3Pekanbaru/`.
 
 > ⚠️ `data/snapshot.js` berisi nama & ID pelanggan. Jika repo/situs bersifat publik, pertimbangkan menghapus file ini
 > (dashboard tetap jalan memakai data live dari Google Sheet).
