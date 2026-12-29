@@ -27,7 +27,7 @@ const App = {
     $$('[data-retry]').forEach(b => (b.onclick = () => this.loadTab(this.view)));
     $('#btn-print').onclick = () => print();
 
-    Kwh.init(); Amr.init(); KwhTua.init(); Lbkb.init(); GmKpi.init(); HarGardu.init(); WaReport.init(); Drill.init();
+    Kwh.init(); Amr.init(); KwhTua.init(); Lbkb.init(); GmKpi.init(); HarGardu.init(); WaReport.init(); PdfReport.init(); Drill.init();
     const h = location.hash.slice(1);
     const startView = this.MODS[h] ? h : 'kwh';
     this.go(startView, false);

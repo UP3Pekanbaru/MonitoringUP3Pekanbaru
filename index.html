@@ -29,7 +29,7 @@
       <button id="btn-refresh" class="btn ghost" title="Muat ulang data dari Google Sheet">↻<span>Muat ulang</span></button>
       <button id="btn-theme" class="btn ghost" title="Ganti tema">🌙<span>Gelap</span></button>
       <button id="btn-wa" class="btn ghost" title="Buat teks laporan WhatsApp">📲<span>Laporan WA</span></button>
-      <button id="btn-print" class="btn ghost hide-sm" title="Cetak / simpan PDF">🖨<span>Cetak</span></button>
+      <button id="btn-print" class="btn ghost" title="Cetak ringkasan semua monitoring (PDF)">🖨<span>Cetak PDF</span></button>
       <button id="btn-help" class="btn primary" title="Panduan membaca dashboard">?<span>Panduan</span></button>
     </div>
   </header>
@@ -607,6 +607,27 @@
     </div>
   </dialog>
 
+  <dialog id="pdf-modal" class="wide">
+    <div class="dlg">
+      <header>
+        <div>
+          <h2>Ringkasan Kinerja (Cetak PDF)</h2>
+          <p class="card-sub">Merangkum seluruh 6 monitoring dalam 1 halaman siap cetak / simpan PDF.</p>
+        </div>
+        <button class="btn ghost" data-close aria-label="Tutup">✕</button>
+      </header>
+      <div class="dlg-body pdf-dlg-body">
+        <div class="pdf-toolbar">
+          <label class="field"><span>Unit / ULP</span><select id="pdf-unit"></select></label>
+          <label class="field"><span>Tahun</span><select id="pdf-year"></select></label>
+          <span id="pdf-load-status" class="chip loading">Memuat semua monitoring…</span>
+          <button id="pdf-do-print" class="btn primary" type="button">🖨 Cetak / Simpan PDF</button>
+        </div>
+        <div id="pdf-sheet" class="pdf-sheet"></div>
+      </div>
+    </div>
+  </dialog>
+
   <script defer src="assets/vendor/chart.umd.min.js"></script>
   <script defer src="assets/js/config.js"></script>
   <script defer src="assets/js/data.js"></script>
@@ -618,6 +639,7 @@
   <script defer src="assets/js/gmkpi.js"></script>
   <script defer src="assets/js/hargardu.js"></script>
   <script defer src="assets/js/wa.js"></script>
+  <script defer src="assets/js/pdf.js"></script>
   <script defer src="assets/js/main.js"></script>
 </body>
 </html>
