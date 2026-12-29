@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monitoring kWh &amp; MCB Gangguan · AMRisasi — UP3 Pekanbaru</title>
+  <meta name="description" content="Dashboard monitoring kWh &amp; MCB gangguan dan AMRisasi UP3 Pekanbaru">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23ffed00'/%3E%3Cpath d='M8 24c8-5 16 5 24 0s16 5 24 0M8 34c8-5 16 5 24 0s16 5 24 0M8 44c8-5 16 5 24 0s16 5 24 0' stroke='%2300a2e9' stroke-width='5' fill='none'/%3E%3Cpath d='M36 6 20 35h13l-4 23 19-31H35z' fill='%23ef2929'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo"><img src="assets/img/logo-pln.png" alt="Logo PLN"></div>
+      <div class="brand-t"><b>Monitoring UP3 Pekanbaru</b><small>Sistem Monitoring Terpadu</small></div>
+    </div>
+    <nav id="nav" role="tablist" aria-label="Pilih dashboard">
+      <button data-v="kwh" role="tab" class="active">⚡ kWh &amp; MCB</button>
+      <button data-v="amr" role="tab">📡 AMRisasi</button>
+      <button data-v="kwhtua" role="tab">🕰️ kWh Tua</button>
+      <button data-v="lbkb" role="tab">📋 LBKB</button>
+      <button data-v="gmkpi" role="tab">🔄 Ganti Meter KPI</button>
+      <button data-v="hargardu" role="tab">🛡️ HarGardu &amp; Validasi</button>
+    </nav>
+    <div class="actions">
+      <span id="status" class="chip loading">Memuat data…</span>
+      <button id="btn-refresh" class="btn ghost" title="Muat ulang data dari Google Sheet">↻<span>Muat ulang</span></button>
+      <button id="btn-theme" class="btn ghost" title="Ganti tema">🌙<span>Gelap</span></button>
+      <button id="btn-wa" class="btn ghost" title="Buat teks laporan WhatsApp">📲<span>Laporan WA</span></button>
+      <button id="btn-print" class="btn ghost hide-sm" title="Cetak / simpan PDF">🖨<span>Cetak</span></button>
+      <button id="btn-help" class="btn primary" title="Panduan membaca dashboard">?<span>Panduan</span></button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ======================= kWh & MCB GANGGUAN ======================= -->
+    <section id="view-kwh" class="view">
+      <div class="page-head">
+        <div>
+          <h1>Monitoring kWh &amp; MCB Gangguan</h1>
+          <p>Tindak lanjut laporan gangguan kWh meter &amp; MCB — status penggantian, meter dummy, dan tunggakan.</p>
+        </div>
+        <div class="head-meta">
+          <div class="asof" id="asof-kwh">Memuat…</div>
+          <a class="sheet-btn" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/1xIE0wTQ9AVBvSG9go0KQMnTmaQdwSStiXor8dP5bOMw/edit?gid=813745269#gid=813745269">📊 Lihat / Edit Data</a>
+        </div>
+      </div>
+
+      <div class="error-panel" id="err-kwh" hidden>
+        <b>Data kWh &amp; MCB belum bisa dimuat.</b>
+        <p class="err-msg"></p>
+        <p>Pastikan Google Sheet dibagikan sebagai “Siapa saja yang memiliki link — Pelihat”, lalu coba lagi.</p>
+        <button class="btn primary" data-retry>Coba lagi</button>
+      </div>
+
+      <div class="filters card" id="kwh-filters"></div>
+      <div class="insight" id="kwh-insight"></div>
+      <div class="kpis" id="kwh-kpis"></div>
+
+      <article class="card">
+        <header>
+          <div>
+            <h3>Rekap per ULP</h3>
+            <p class="card-sub">Sesuai filter tahun &amp; bulan. Klik ULP untuk memfilter, klik 2× angka untuk lihat &amp; unduh data. Kebutuhan kWh dihitung dari gangguan meter yang belum diganti.</p>
+          </div>
+          <div class="seg" id="kwh-rekap-tabs">
+            <button data-m="split" class="active">Pisah kWh &amp; MCB</button>
+            <button data-m="all">Gabungan</button>
+          </div>
+        </header>
+        <div id="kwh-rekap-ulp"></div>
+      </article>
+
+      <article class="card">
+        <header>
+          <div>
+            <h3 id="kwh-daily-title">Rekap Harian per ULP (Tanggal 1–31)</h3>
+            <p class="card-sub">Jumlah laporan gangguan kWh Meter &amp; MCB/MCCB per tanggal 1–31 tiap ULP. Klik ULP untuk memfilter, klik 2× angka untuk lihat &amp; unduh data.</p>
+          </div>
+          <div class="daily-ctrl">
+            <select id="kwh-daily-month" aria-label="Pilih bulan rekap harian"></select>
+          </div>
+        </header>
+        <div id="kwh-rekap-daily"></div>
+      </article>
+
+      <div class="grid g-12">
+        <article class="card span-8"><header><h3 id="kwh-trend-title">Tren Laporan Gangguan</h3><span class="hint">Batang bertumpuk menurut tindak lanjut</span></header><div class="chart-box h300"><canvas id="c-kwh-trend"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+        <article class="card span-4"><header><h3>Status Penyelesaian</h3><span class="hint">Sudah vs belum diganti</span></header><div class="chart-box h300"><canvas id="c-kwh-status"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+
+        <article class="card span-6"><header><h3>Umur Gangguan kWh Meter</h3><span class="hint" id="kwh-aging-kwh-hint">Belum diganti (makin lama makin merah)</span></header><div class="chart-box h260"><canvas id="c-kwh-aging-kwh"></canvas><div class="empty-msg">Tidak ada tunggakan kWh 🎉</div></div></article>
+        <article class="card span-6"><header><h3>Umur Gangguan MCB / MCCB</h3><span class="hint" id="kwh-aging-mcb-hint">Belum diganti (makin lama makin merah)</span></header><div class="chart-box h260"><canvas id="c-kwh-aging-mcb"></canvas><div class="empty-msg">Tidak ada tunggakan MCB/MCCB 🎉</div></div></article>
+
+        <article class="card span-4"><header><h3>Jenis Gangguan</h3><span class="hint">kWh meter vs MCB / MCCB</span></header><div class="chart-box h260"><canvas id="c-kwh-kelompok"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+        <article class="card span-4"><header><h3>Per ULP</h3><span class="hint">Sudah vs belum diganti</span></header><div class="chart-box h260"><canvas id="c-kwh-unit"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+        <article class="card span-4"><header><h3>Petugas Terbanyak Menangani</h3><span class="hint">10 teratas (tim dihitung per orang)</span></header><div class="chart-box h260"><canvas id="c-kwh-petugas"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+      </div>
+
+      <article class="card">
+        <header>
+          <h3>Daftar Pelanggan</h3>
+          <div class="seg" id="kwh-tabs"><button data-t="pending" class="active">Belum diganti <em id="kwh-pending-n">0</em></button><button data-t="kwh">Umur kWh <em id="kwh-pending-kwh-n">0</em></button><button data-t="mcb">Umur MCB/MCCB <em id="kwh-pending-mcb-n">0</em></button><button data-t="all">Semua laporan</button></div>
+        </header>
+        <div id="kwh-tbl-pending"></div>
+        <div id="kwh-tbl-all" hidden></div>
+      </article>
+    </section>
+
+    <!-- ============================ AMRISASI ============================ -->
+    <section id="view-amr" class="view" hidden>
+      <div class="page-head">
+        <div>
+          <h1>Monitoring AMRisasi</h1>
+          <p>Realisasi pemasangan modem AMR baru (AMRisasi) dan pemeliharaan, beserta kendala meter.</p>
+        </div>
+        <div class="head-meta">
+          <div class="asof" id="asof-amr">Memuat…</div>
+          <a class="sheet-btn" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/1poP7ZVY7qVui-YYJycY4qNK0Fk2M3jnWuf0UQ_erOSI/edit?gid=1969155187#gid=1969155187">📊 Lihat / Edit Data</a>
+        </div>
+      </div>
+
+      <div class="error-panel" id="err-amr" hidden>
+        <b>Data AMRisasi belum bisa dimuat.</b>
+        <p class="err-msg"></p>
+        <p>Pastikan Google Sheet dibagikan sebagai “Siapa saja yang memiliki link — Pelihat”, lalu coba lagi.</p>
+        <button class="btn primary" data-retry>Coba lagi</button>
+      </div>
+
+      <div class="filters card" id="amr-filters"></div>
+      <div class="seg big" id="amr-subtabs"><button data-t="real" class="active">📈 Realisasi Pekerjaan</button><button data-t="kend" class="">⚠ Kendala Meter <em id="amr-kend-n">0</em></button></div>
+      <div class="note" id="amr-note" hidden></div>
+
+      <div id="amr-real">
+        <div class="insight" id="amr-insight"></div>
+        <div class="kpis" id="amr-kpis"></div>
+        <div class="grid g-12">
+          <article class="card span-8"><header><h3 id="amr-trend-title">Realisasi</h3><span class="hint">AMRisasi vs Pemeliharaan</span></header><div class="chart-box h300"><canvas id="c-amr-trend"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+          <article class="card span-4"><header><h3>Merk Meter</h3><span class="hint">Dari pekerjaan terpilih</span></header><div class="chart-box h300"><canvas id="c-amr-merk"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+
+          <article class="card span-6"><header><h3>Realisasi per ULP</h3></header><div class="chart-box h300"><canvas id="c-amr-unit"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+          <article class="card span-6"><header><h3>Petugas Terbanyak</h3><span class="hint">10 teratas</span></header><div class="chart-box h300"><canvas id="c-amr-petugas"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+
+          <article class="card span-6"><header><h3>Jenis Pemeliharaan</h3><span class="hint">Tindakan yang paling sering</span></header><div class="chart-box h260"><canvas id="c-amr-perbaikan"></canvas><div class="empty-msg">Tidak ada data pemeliharaan</div></div></article>
+          <article class="card span-6"><header><h3>Peruntukan Lokasi</h3><span class="hint">Tower, ruko, masjid, dst.</span></header><div class="chart-box h260"><canvas id="c-amr-untuk"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+        </div>
+
+        <article class="card"><header><h3 id="amr-heat-title">Realisasi Harian per Petugas</h3><span class="hint">Makin pekat = makin banyak pekerjaan</span></header><div id="amr-heat-daily"></div></article>
+        <article class="card"><header><h3 id="amr-heatm-title">Realisasi Bulanan per ULP</h3><span class="hint">Jumlah AMRisasi + Pemeliharaan</span></header><div id="amr-heat-monthly"></div></article>
+        <article class="card"><header><h3>Daftar Pekerjaan</h3><span class="hint">Terbaru di atas · klik judul kolom untuk mengurutkan</span></header><div id="amr-tbl"></div></article>
+      </div>
+
+      <div id="amr-kend" hidden>
+        <div class="insight">Daftar ini berisi meter yang <b>sudah terpasang AMR tetapi belum bisa terbaca</b> (mis. kWh blank, port rusak). Petugas perlu datang kembali untuk perbaikan.</div>
+        <div class="kpis" id="amr-kend-kpis"></div>
+        <div class="grid g-12">
+          <article class="card span-4"><header><h3>Jenis Kendala</h3></header><div class="chart-box h260"><canvas id="c-kend-jenis"></canvas><div class="empty-msg">Tidak ada kendala 🎉</div></div></article>
+          <article class="card span-4"><header><h3>Per ULP</h3></header><div class="chart-box h260"><canvas id="c-kend-unit"></canvas><div class="empty-msg">Tidak ada kendala 🎉</div></div></article>
+          <article class="card span-4"><header><h3>Per Petugas</h3></header><div class="chart-box h260"><canvas id="c-kend-petugas"></canvas><div class="empty-msg">Tidak ada kendala 🎉</div></div></article>
+          <article class="card span-4"><header><h3>Merk Meter Bermasalah</h3></header><div class="chart-box h260"><canvas id="c-kend-merk"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+          <article class="card span-8"><header><h3>Daftar Meter Bermasalah</h3><span class="hint">Klik “Peta” untuk membuka lokasi di Google Maps</span></header><div id="amr-kendala-tbl"></div></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ KWH TUA ============================= -->
+    <section id="view-kwhtua" class="view" hidden>
+      <div class="page-head">
+        <div>
+          <h1>Monitoring kWh Tua</h1>
+          <p>Pemantauan target penggantian kWh meter tua (ODS) dan data meter dengan tahun tidak valid (kWh Valid).</p>
+        </div>
+        <div class="head-meta">
+          <div class="asof" id="asof-kwhtua">Memuat saat tab dibuka…</div>
+          <a class="sheet-btn" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/1TsDYlI6rXKwGJ9753bHVi1Y6NfgVEnbgiH6u8X0HYGs/edit?gid=0#gid=0">📊 Sheet ODS</a>
+          <a class="sheet-btn" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/1TsDYlI6rXKwGJ9753bHVi1Y6NfgVEnbgiH6u8X0HYGs/edit?gid=860216679#gid=860216679">📊 Sheet kWh Valid</a>
+        </div>
+      </div>
+
+      <div class="error-panel" id="err-kwhtua" hidden>
+        <b>Data kWh Tua belum bisa dimuat.</b>
+        <p class="err-msg"></p>
+        <p>Pastikan Google Sheet kWh Tua dibagikan sebagai “Siapa saja yang memiliki link — Pelihat”, lalu coba lagi.</p>
+        <button class="btn primary" data-retry>Coba lagi</button>
+      </div>
+
+      <div class="filters card" id="kt-filters"></div>
+      <div class="seg big" id="kt-subtabs"><button data-t="ods" class="active">🎯 Target kWh Tua ODS <em id="kt-ods-n">0</em></button><button data-t="valid">🔍 kWh Valid <em id="kt-val-n">0</em></button></div>
+
+      <div id="kt-ods">
+        <div class="insight" id="kt-ods-insight"></div>
+        <div class="kpis" id="kt-ods-kpis"></div>
+        <article class="card">
+          <header>
+            <div>
+              <h3>Rekap Target &amp; Realisasi per ULP</h3>
+              <p class="card-sub">Dihitung langsung dari sheet TARGET KWH TUA ODS. Klik ULP untuk memfilter, klik 2× angka untuk lihat &amp; unduh data.</p>
+            </div>
+          </header>
+          <div id="kt-ods-rekap"></div>
+        </article>
+        <article class="card">
+          <header>
+            <div>
+              <h3>Rekap Realisasi Bulanan per ULP</h3>
+              <p class="card-sub">Realisasi penggantian kWh tua per bulan (Januari–Desember) sesuai filter Range Usia, Fasa &amp; Layanan. Klik ULP untuk memfilter, klik 2× angka untuk lihat &amp; unduh data.</p>
+            </div>
+          </header>
+          <div id="kt-ods-monthly"></div>
+        </article>
+        <div class="grid g-12">
+          <article class="card span-6"><header><h3>Realisasi per Bulan</h3><span class="hint">Berdasarkan kolom bln Realisasi</span></header><div class="chart-box h300"><canvas id="c-kt-ods-trend"></canvas><div class="empty-msg">Belum ada realisasi pada filter ini</div></div></article>
+          <article class="card span-6"><header><h3>Target vs Realisasi per ULP</h3><span class="hint">Sudah realisasi vs sisa target</span></header><div class="chart-box h300"><canvas id="c-kt-ods-unit"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+          <article class="card span-6"><header><h3>Sebaran Usia kWh Meter</h3><span class="hint">16–20 th s/d &gt; 30 th</span></header><div class="chart-box h260"><canvas id="c-kt-ods-range"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+          <article class="card span-6"><header><h3>Tarif Pelanggan Terbanyak</h3><span class="hint">10 tarif teratas</span></header><div class="chart-box h260"><canvas id="c-kt-ods-tarif"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+        </div>
+        <article class="card"><header><h3>Daftar Pelanggan Target ODS</h3><span class="hint">Cari ID Pelanggan, tarif, atau tahun meter</span></header><div id="kt-ods-tbl"></div></article>
+      </div>
+
+      <div id="kt-valid" hidden>
+        <div class="insight" id="kt-val-insight"></div>
+        <div class="kpis" id="kt-val-kpis"></div>
+        <article class="card">
+          <header>
+            <div>
+              <h3>Rekap Realisasi Bulanan per ULP (kWh Valid)</h3>
+              <p class="card-sub">Realisasi tindak lanjut meter Tahun Tidak Valid per bulan (kolom BLN). Klik ULP untuk memfilter, klik 2× angka untuk lihat &amp; unduh data.</p>
+            </div>
+          </header>
+          <div id="kt-val-monthly"></div>
+        </article>
+        <div class="grid g-12">
+          <article class="card span-6"><header><h3>Realisasi per Bulan (BLN)</h3><span class="hint">Meter yang sudah ditindaklanjuti</span></header><div class="chart-box h260"><canvas id="c-kt-val-trend"></canvas><div class="empty-msg">Belum ada realisasi pada filter ini</div></div></article>
+          <article class="card span-6"><header><h3>Sebaran per ULP</h3><span class="hint">Berdasarkan awalan ID Pelanggan</span></header><div class="chart-box h260"><canvas id="c-kt-val-unit"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+          <article class="card span-6"><header><h3>Merk Meter</h3></header><div class="chart-box h260"><canvas id="c-kt-val-merk"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+          <article class="card span-6"><header><h3>Daya Terbanyak</h3></header><div class="chart-box h260"><canvas id="c-kt-val-daya"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+        </div>
+        <article class="card"><header><h3>Daftar Meter kWh Valid</h3><span class="hint">Klik “Peta” untuk membuka lokasi di Google Maps</span></header><div id="kt-val-tbl"></div></article>
+      </div>
+    </section>
+
+    <!-- ============================= LBKB =============================== -->
+    <section id="view-lbkb" class="view" hidden>
+      <div class="page-head">
+        <div>
+          <h1>Monitoring LBKB</h1>
+          <p>Laporan Bulanan Kelainan Baca Meter — penyebab, rekap per ULP, dan pelanggan berulang (min. 2 kali).</p>
+        </div>
+        <div class="head-meta">
+          <div class="asof" id="asof-lbkb">Memuat…</div>
+          <a class="sheet-btn" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/1dC54K3x4QuR8Fp3JYTSE4bpA-DOVFzAvth9e9_R69Qs/edit?gid=0#gid=0">📊 Lihat / Edit Data</a>
+        </div>
+      </div>
+
+      <div class="error-panel" id="err-lbkb" hidden>
+        <b>Data LBKB belum bisa dimuat.</b>
+        <p class="err-msg"></p>
+        <p>Pastikan Google Sheet LBKB dibagikan sebagai “Siapa saja yang memiliki link — Pelihat”, lalu coba lagi.</p>
+        <button class="btn primary" data-retry>Coba lagi</button>
+      </div>
+
+      <div class="filters card" id="lbkb-filters"></div>
+      <div class="insight" id="lbkb-insight"></div>
+      <div class="kpis" id="lbkb-kpis"></div>
+
+      <article class="card">
+        <header>
+          <div>
+            <h3>Rekap LBKB per ULP</h3>
+            <p class="card-sub">Sesuai filter tahun, penyebab &amp; tarif. Klik ULP untuk memfilter, klik 2× angka untuk lihat &amp; unduh data.</p>
+          </div>
+        </header>
+        <div id="lbkb-rekap-ulp"></div>
+      </article>
+
+      <article class="card">
+        <header>
+          <div>
+            <h3>Rekap ID Pelanggan LBKB Berulang (Min. 2 Kali)</h3>
+            <p class="card-sub">Menampilkan bulan kejadian Januari–Desember. Klik 2× baris pelanggan untuk melihat riwayat detail per bulan.</p>
+          </div>
+          <div class="seg" id="lbkb-repeat-tabs">
+            <button data-min="2" class="active">≥ 2 kali <em id="lbkb-rep-n">0</em></button>
+            <button data-min="3">≥ 3 kali</button>
+            <button data-min="4">≥ 4 kali</button>
+          </div>
+        </header>
+        <div id="lbkb-repeat-tbl"></div>
+      </article>
+
+      <div class="grid g-12">
+        <article class="card span-8"><header><h3>Tren LBKB per Bulan</h3><span class="hint">Batang bertumpuk menurut penyebab (klik 2× untuk rincian)</span></header><div class="chart-box h300"><canvas id="c-lbkb-trend"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+        <article class="card span-4"><header><h3>Penyebab LBKB (Kode Baca)</h3><span class="hint">Klik 2× irisan untuk rincian</span></header><div class="chart-box h300"><canvas id="c-lbkb-sebab"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+
+        <article class="card span-6"><header><h3>LBKB per ULP</h3><span class="hint">Menurut penyebab</span></header><div class="chart-box h300"><canvas id="c-lbkb-unit"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+        <article class="card span-6"><header><h3>ID Pelanggan Berulang (≥ 2×) per ULP</h3><span class="hint">Jumlah IDPEL berulang per ULP</span></header><div class="chart-box h300"><canvas id="c-lbkb-repeat-ulp"></canvas><div class="empty-msg">Tidak ada IDPEL berulang</div></div></article>
+
+        <article class="card span-4"><header><h3>Status Penggantian</h3><span class="hint">Berdasarkan kolom Ket Ganti</span></header><div class="chart-box h260"><canvas id="c-lbkb-ket"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+        <article class="card span-4"><header><h3>Tarif Pelanggan Terbanyak</h3><span class="hint">10 teratas</span></header><div class="chart-box h260"><canvas id="c-lbkb-tarif"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+        <article class="card span-4"><header><h3>Sebaran Daya (VA)</h3><span class="hint">8 terbanyak</span></header><div class="chart-box h260"><canvas id="c-lbkb-daya"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+      </div>
+
+      <article class="card"><header><h3>Daftar Lengkap LBKB</h3><span class="hint">Terbaru di atas · cari nama, IDPEL, alamat, atau KDDK</span></header><div id="lbkb-tbl"></div></article>
+    </section>
+
+    <!-- ======================== GANTI METER KPI ========================= -->
+    <section id="view-gmkpi" class="view" hidden>
+      <div class="page-head">
+        <div>
+          <h1>Monitoring Ganti Meter KPI</h1>
+          <p>Realisasi peremajaan meter berdasarkan tanggal peremajaan terhadap target, usia meter yang diganti, dan sebab per layanan.</p>
+        </div>
+        <div class="head-meta">
+          <div class="asof" id="asof-gmkpi">Memuat saat tab dibuka…</div>
+          <a class="sheet-btn" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/1BzSokdqa7itARp2nBNpv051Uug4bTF6bOyIAntY0xGo/edit?gid=0#gid=0">📊 Sheet DATA</a>
+          <a class="sheet-btn" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/1BzSokdqa7itARp2nBNpv051Uug4bTF6bOyIAntY0xGo/edit?gid=895790710#gid=895790710">📊 Sheet TARGET</a>
+        </div>
+      </div>
+
+      <div class="error-panel" id="err-gmkpi" hidden>
+        <b>Data Ganti Meter KPI belum bisa dimuat.</b>
+        <p class="err-msg"></p>
+        <p>Pastikan Google Sheet Ganti Meter KPI dibagikan sebagai “Siapa saja yang memiliki link — Pelihat”, lalu coba lagi.</p>
+        <button class="btn primary" data-retry>Coba lagi</button>
+      </div>
+
+      <div class="filters card" id="gm-filters"></div>
+      <div class="insight" id="gm-insight"></div>
+      <div class="kpis" id="gm-kpis"></div>
+
+      <article class="card">
+        <header>
+          <div>
+            <h3>Rekap Target &amp; Realisasi per ULP</h3>
+            <p class="card-sub">Realisasi dihitung dari tanggal peremajaan (<code>tglremaja</code>). Klik ULP untuk memfilter, klik 2× angka untuk lihat &amp; unduh Excel.</p>
+          </div>
+        </header>
+        <div id="gm-rekap-ulp"></div>
+      </article>
+
+      <article class="card">
+        <header>
+          <div>
+            <h3>Rekap Usia Meter yang Diganti per ULP</h3>
+            <p class="card-sub">Dihitung dari tahun pembuatan meter lama (<code>thbuat_meter_lama</code>). Klik ULP untuk memfilter, klik 2× angka untuk lihat &amp; unduh Excel.</p>
+          </div>
+        </header>
+        <div id="gm-rekap-usia"></div>
+      </article>
+
+      <div class="grid g-12">
+        <article class="card span-8"><header><h3>Realisasi Ganti Meter per Bulan</h3><span class="hint">Pascabayar vs Prabayar (klik 2× untuk rincian)</span></header><div class="chart-box h300"><canvas id="c-gm-trend"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+        <article class="card span-4"><header><h3>Pascabayar vs Prabayar</h3><span class="hint">Proporsi layanan</span></header><div class="chart-box h300"><canvas id="c-gm-layanan"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+
+        <article class="card span-6"><header><h3>Target vs Realisasi per ULP</h3><span class="hint">Berdasarkan tanggal peremajaan</span></header><div class="chart-box h300"><canvas id="c-gm-ulp"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+        <article class="card span-6"><header><h3>Grafis Usia Meter yang Diganti</h3><span class="hint">Klik 2× batang untuk lihat &amp; unduh data</span></header><div class="chart-box h300"><canvas id="c-gm-usia"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+
+        <article class="card span-7">
+          <header>
+            <div>
+              <h3>Grafis Sebab Ganti Meter</h3>
+              <span class="hint">10 sebab terbanyak · klik 2× untuk rincian</span>
+            </div>
+            <div class="seg" id="gm-sebab-tabs">
+              <button data-m="both" class="active">Pascabayar &amp; Prabayar</button>
+              <button data-m="pasca">Pascabayar</button>
+              <button data-m="pra">Prabayar</button>
+            </div>
+          </header>
+          <div class="chart-box h300"><canvas id="c-gm-sebab"></canvas><div class="empty-msg">Tidak ada data</div></div>
+        </article>
+        <article class="card span-5"><header><h3>Merk Meter Lama yang Diganti</h3><span class="hint">10 terbanyak</span></header><div class="chart-box h300"><canvas id="c-gm-merk"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+      </div>
+
+      <article class="card">
+        <header>
+          <div>
+            <h3>Rekap Sebab Ganti Meter (Pascabayar &amp; Prabayar)</h3>
+            <p class="card-sub">Mengikuti pilihan tombol Pascabayar &amp; Prabayar / Pascabayar / Prabayar di atas. Klik 2× angka untuk lihat &amp; unduh Excel.</p>
+          </div>
+        </header>
+        <div id="gm-rekap-sebab"></div>
+      </article>
+
+      <article class="card"><header><h3>Daftar Lengkap Ganti Meter KPI</h3><span class="hint">Terbaru di atas · cari nama, IDPEL, No PDL, atau sebab</span></header><div id="gm-tbl"></div></article>
+    </section>
+
+    <!-- =================== HARGARDU & VALIDASI POTENSIAL =================== -->
+    <section id="view-hargardu" class="view" hidden>
+      <div class="page-head">
+        <div>
+          <h1>Monitoring HarGardu &amp; Validasi Pelanggan Potensial</h1>
+          <p>Perbandingan realisasi HarGardu &amp; Validasi Potensial terhadap Master Pelanggan per ULP, daftar belum terlaksana, dan peta lokasi GPS.</p>
+        </div>
+        <div class="head-meta">
+          <div class="asof" id="asof-hargardu">Memuat saat tab dibuka…</div>
+          <a class="sheet-btn" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/1AXJX1cRIJnS8WouRwH8kNnTHsXaW0ON6VuqVDWeKh1Q/edit?gid=1339751317#gid=1339751317">📊 Sheet Master</a>
+          <a class="sheet-btn" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/1AXJX1cRIJnS8WouRwH8kNnTHsXaW0ON6VuqVDWeKh1Q/edit?gid=0#gid=0">📊 Sheet HarGardu</a>
+          <a class="sheet-btn" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/1AXJX1cRIJnS8WouRwH8kNnTHsXaW0ON6VuqVDWeKh1Q/edit?gid=1274054344#gid=1274054344">📊 Sheet Validasi</a>
+        </div>
+      </div>
+
+      <div class="error-panel" id="err-hargardu" hidden>
+        <b>Data HarGardu &amp; Validasi Potensial belum bisa dimuat.</b>
+        <p class="err-msg"></p>
+        <p>Pastikan Google Sheet dibagikan sebagai “Siapa saja yang memiliki link — Pelihat”, lalu coba lagi.</p>
+        <button class="btn primary" data-retry>Coba lagi</button>
+      </div>
+
+      <div class="filters card" id="hg-filters"></div>
+      <div class="insight" id="hg-insight"></div>
+      <div class="kpis" id="hg-kpis"></div>
+
+      <article class="card">
+        <header>
+          <div>
+            <h3>Rekap Realisasi HarGardu per ULP vs Master Pelanggan</h3>
+            <p class="card-sub">Realisasi HarGardu tiap tahun, frekuensi pelanggan (1×–9×) dengan total realisasi sama, serta perbandingan Master Pelanggan &amp; yang belum pernah HarGardu. Klik ULP untuk memfilter, klik 2× angka untuk lihat &amp; unduh data detail.</p>
+          </div>
+        </header>
+        <div id="hg-rekap-hg"></div>
+      </article>
+
+      <article class="card">
+        <header>
+          <div>
+            <h3>Rekap Realisasi Validasi Pelanggan Potensial per ULP vs Master Pelanggan</h3>
+            <p class="card-sub">Realisasi Validasi Potensial tiap tahun, frekuensi pelanggan (1×–9×) dengan total realisasi sama, perbandingan Master &amp; belum validasi, serta hasil pemeriksaan. Klik 2× angka untuk data detail.</p>
+          </div>
+        </header>
+        <div id="hg-rekap-val"></div>
+      </article>
+
+      <article class="card">
+        <header>
+          <div>
+            <h3>🗺️ Peta Lokasi Pelanggan HarGardu &amp; Validasi Potensial</h3>
+            <p class="card-sub">Menampilkan titik pelanggan yang memiliki koordinat GPS pada data HarGardu / Validasi. Klik pin atau cari pelanggan untuk melihat detail lengkap &amp; membuka Google Maps.</p>
+          </div>
+          <div class="head-meta">
+            <span class="asof" id="hg-map-count">0 titik GPS</span>
+            <button id="hg-map-fit" class="btn sm" type="button">⌖ Sesuaikan Zoom</button>
+          </div>
+        </header>
+        <div class="map-tools">
+          <div class="seg" id="hg-map-tabs">
+            <button data-l="all" class="active">Semua GPS</button>
+            <button data-l="both">Sudah Keduanya</button>
+            <button data-l="hg">HarGardu</button>
+            <button data-l="val">Validasi Potensial</button>
+            <button data-l="neverhg">Belum HarGardu</button>
+            <button data-l="neverval">Belum Validasi</button>
+          </div>
+          <input type="search" id="hg-map-search" class="search map-search" placeholder="Cari IDPEL / nama pelanggan di peta…" aria-label="Cari pelanggan di peta">
+        </div>
+        <div id="hg-map" class="map-box"></div>
+        <div id="hg-map-offline" class="note" hidden style="margin-top:8px">Latar peta OpenStreetMap tidak dapat dimuat (offline/dibatasi). Titik lokasi tetap aktif dan tautan <b>Google Maps</b> pada detail / tabel di bawah bisa dibuka langsung.</div>
+        <div class="map-legend">
+          <span><i class="map-dot" style="background:#6366f1"></i>Sudah HarGardu &amp; Validasi</span>
+          <span><i class="map-dot" style="background:#10b981"></i>HarGardu saja</span>
+          <span><i class="map-dot" style="background:#06b6d4"></i>Validasi saja</span>
+          <span><i class="map-dot" style="background:#f59e0b"></i>Ada GPS, belum HarGardu/Validasi</span>
+          <span><i class="map-dot" style="background:#ef4444"></i>Anomali / Temuan Validasi</span>
+        </div>
+        <div id="hg-map-detail" class="map-detail" hidden></div>
+      </article>
+
+      <div class="grid g-12">
+        <article class="card span-6"><header><h3>Realisasi HarGardu per Tahun per ULP</h3><span class="hint">Klik 2× batang untuk rincian</span></header><div class="chart-box h300"><canvas id="c-hg-unit-year"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+        <article class="card span-6"><header><h3>Cakupan HarGardu vs Master per ULP</h3><span class="hint">Sudah HarGardu vs belum pernah</span></header><div class="chart-box h300"><canvas id="c-hg-cov"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+
+        <article class="card span-6"><header><h3>Realisasi Validasi Potensial per Tahun per ULP</h3><span class="hint">Klik 2× batang untuk rincian</span></header><div class="chart-box h300"><canvas id="c-val-unit-year"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+        <article class="card span-6"><header><h3>Cakupan Validasi Potensial vs Master per ULP</h3><span class="hint">Sudah validasi vs belum validasi</span></header><div class="chart-box h300"><canvas id="c-val-cov"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+
+        <article class="card span-12"><header><h3>Tren Bulanan HarGardu vs Validasi</h3><span class="hint">Perbandingan kegiatan per bulan</span></header><div class="chart-box h260"><canvas id="c-hg-trend"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+        <article class="card span-6"><header><h3>Tarif Master Pelanggan</h3></header><div class="chart-box h260"><canvas id="c-hg-tarif"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+        <article class="card span-6"><header><h3>Merk Meter (Validasi)</h3></header><div class="chart-box h260"><canvas id="c-val-merk"></canvas><div class="empty-msg">Tidak ada data</div></div></article>
+      </div>
+
+      <article class="card">
+        <header>
+          <h3>Daftar Pelanggan &amp; Riwayat</h3>
+          <div class="seg" id="hg-tabs">
+            <button data-t="master" class="active">Master &amp; Status <em id="hg-tab-master-n">0</em></button>
+            <button data-t="neverhg">Belum HarGardu <em id="hg-tab-nhg-n">0</em></button>
+            <button data-t="neverval">Belum Validasi <em id="hg-tab-nval-n">0</em></button>
+            <button data-t="hg">Riwayat HarGardu <em id="hg-tab-hg-n">0</em></button>
+            <button data-t="val">Riwayat Validasi <em id="hg-tab-val-n">0</em></button>
+          </div>
+        </header>
+        <div id="hg-tbl-master"></div>
+        <div id="hg-tbl-never-hg" hidden></div>
+        <div id="hg-tbl-never-val" hidden></div>
+        <div id="hg-tbl-hg" hidden></div>
+        <div id="hg-tbl-val" hidden></div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="foot">
+    Sumber data: Google Sheet <b>Monitoring kWh &amp; MCB Gangguan</b>, <b>Monitoring AMRisasi</b>, <b>Monitoring kWh Tua</b>, <b>LBKB</b>, dan <b>Ganti Meter KPI</b> · Dashboard memuat ulang otomatis tiap beberapa menit.
+  </footer>
+
+  <dialog id="drill-modal" class="wide">
+    <div class="dlg">
+      <header>
+        <div>
+          <h2 id="drill-title">Rincian Data</h2>
+          <p class="card-sub" id="drill-sub"></p>
+        </div>
+        <button class="btn ghost" data-close aria-label="Tutup">✕</button>
+      </header>
+      <div class="dlg-body drill-body">
+        <div id="drill-tbl"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="help">
+    <div class="dlg">
+      <header><h2>Panduan Membaca Dashboard</h2><button class="btn ghost" data-close aria-label="Tutup">✕</button></header>
+      <div class="dlg-body">
+        <h4>Cara pakai</h4>
+        <ul>
+          <li>Pilih dashboard lewat tombol di bagian atas: <b>kWh &amp; MCB</b>, <b>AMRisasi</b>, <b>kWh Tua</b>, <b>LBKB</b>, atau <b>Ganti Meter KPI</b>.</li>
+          <li>Klik <b>📊 Lihat / Edit Data</b> di kanan atas setiap halaman untuk membuka langsung Google Sheet sumber datanya.</li>
+          <li>Gunakan <b>filter</b> (ULP, tahun, bulan, dst.) — seluruh angka, grafik, dan tabel ikut berubah.</li>
+          <li><b>Klik 2×</b> pada grafik atau angka di tabel rekap untuk melihat seluruh daftar datanya dan mengunduh <b>Excel (.xlsx)</b>.</li>
+          <li>Arahkan kursor ke kartu angka / grafik untuk melihat penjelasan atau nilai detail.</li>
+          <li>Tabel bisa dicari, diurutkan (klik judul kolom), dan diunduh ke <b>Excel (.xlsx)</b>.</li>
+        </ul>
+        <h4>Istilah kWh &amp; MCB Gangguan</h4>
+        <dl>
+          <dt>Sudah diganti</dt><dd>Meter / MCB pelanggan sudah diganti baru oleh petugas — gangguan selesai.</dd>
+          <dt>Belum diganti</dt><dd>Gangguan sudah dilaporkan dan ditangani sementara, tetapi meter/MCB belum diganti. <b>Umur</b> = hari sejak laporan.</dd>
+          <dt>Pasang dummy</dt><dd>Meter dummy (pengganti sementara) dipasang agar pelanggan tetap menyala.</dd>
+          <dt>Sambung langsung</dt><dd>Pelanggan disambung langsung tanpa meter sementara menunggu meter pengganti.</dd>
+          <dt>MCB / MCCB</dt><dd>Pembatas daya (sekering otomatis). Gangguan MCB berarti pembatas daya pelanggan bermasalah.</dd>
+          <dt>Saldo dummy</dt><dd>Sisa stok meter dummy yang tersedia untuk dipasang.</dd>
+        </dl>
+        <h4>Istilah AMRisasi</h4>
+        <dl>
+          <dt>AMR</dt><dd>Automatic Meter Reading — meter dibaca otomatis lewat modem/SIM card tanpa petugas catat meter.</dd>
+          <dt>AMRisasi</dt><dd>Pemasangan modem AMR <b>baru</b> pada pelanggan.</dd>
+          <dt>Pemeliharaan</dt><dd>Perbaikan AMR yang sudah terpasang: restart modem, ganti adaptor, ganti modem, dll.</dd>
+          <dt>Kendala meter</dt><dd>Meter yang belum bisa terbaca (mis. <i>kWh blank</i>, <i>port rusak</i>) dan butuh kunjungan ulang.</dd>
+        </dl>
+        <h4>Istilah kWh Tua</h4>
+        <dl>
+          <dt>Target kWh Tua ODS</dt><dd>Daftar kWh meter berusia tua (16 tahun ke atas) yang menjadi target penggantian.</dd>
+          <dt>Realisasi</dt><dd>Meter tua yang sudah terisi bulan realisasi pada kolom <i>bln Realisasi</i> / <i>BLN</i>.</dd>
+          <dt>kWh Valid</dt><dd>Daftar meter dengan status <i>Tahun Tidak Valid</i> pada data induk untuk diverifikasi / diganti.</dd>
+        </dl>
+        <h4>Istilah LBKB</h4>
+        <dl>
+          <dt>LBKB</dt><dd>Laporan Bulanan Kelainan Baca Meter (seperti meter macet, cover buram, kWh tidak ada).</dd>
+          <dt>BLTH</dt><dd>Bulan Rekening / Tahun Bulan kejadian (mis. <code>202601</code> = Januari 2026).</dd>
+          <dt>IDPEL Berulang</dt><dd>Pelanggan yang tercatat mengalami kelainan baca meter minimal 2 kali dalam tahun berjalan.</dd>
+        </dl>
+        <h4>Istilah Ganti Meter KPI</h4>
+        <dl>
+          <dt>Realisasi</dt><dd>Dihitung dari tanggal peremajaan (<code>tglremaja</code>) pada sheet <i>DATA</i> dan dibandingkan dengan target di sheet <i>TARGET</i>.</dd>
+          <dt>Usia Meter</dt><dd>Selisih tahun peremajaan dikurangi tahun pembuatan meter lama (<code>thbuat_meter_lama</code>).</dd>
+          <dt>Sebab Ganti Meter</dt><dd>Alasan penggantian meter (<i>Relay rusak</i>, <i>Display blank</i>, <i>Program meter tua</i>, dll.) dipilah per layanan Pascabayar / Prabayar.</dd>
+        </dl>
+        <h4>Istilah HarGardu &amp; Validasi Potensial</h4>
+        <dl>
+          <dt>Master Pelanggan</dt><dd>Daftar seluruh pelanggan potensial (TM/TR besar) pada sheet <i>MASTER PELANGGAN</i> sebagai acuan target cakupan.</dd>
+          <dt>HarGardu</dt><dd>Pemeliharaan gardu pelanggan potensial; kolom <b>Belum Pernah</b> menghitung pelanggan Master yang belum tercatat di sheet HarGardu.</dd>
+          <dt>Validasi Potensial</dt><dd>Pemeriksaan &amp; pengukuran kWh meter, CT/VT, rasio, dan beban pelanggan potensial beserta titik GPS.</dd>
+        </dl>
+        <p class="muted">Warna: <span class="badge ok">hijau</span> baik / selesai · <span class="badge warn">kuning</span> perlu perhatian · <span class="badge bad">merah</span> mendesak.</p>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="wa-modal">
+    <div class="dlg">
+      <header><h2>Buat Laporan WhatsApp</h2><button class="btn ghost" data-close aria-label="Tutup">✕</button></header>
+      <div class="dlg-body wa-body">
+        <p class="muted">Teks otomatis dirangkum sesuai filter yang sedang Anda pilih di dashboard. Anda juga bisa mengeditnya sebelum dikirim.</p>
+        <div class="wa-opts">
+          <label class="field"><span>Isi laporan</span>
+            <select id="wa-mode">
+              <option value="all">Gabungan (kWh &amp; AMR)</option>
+              <option value="kwh">kWh &amp; MCB Gangguan saja</option>
+              <option value="amr">AMRisasi saja</option>
+              <option value="kwhtua">kWh Tua saja</option>
+              <option value="lbkb">LBKB saja</option>
+              <option value="gmkpi">Ganti Meter KPI saja</option>
+              <option value="hargardu">HarGardu &amp; Validasi saja</option>
+            </select>
+          </label>
+          <label class="chk"><input type="checkbox" id="wa-detail-ulp" checked> Sertakan rincian per ULP</label>
+          <label class="chk"><input type="checkbox" id="wa-detail-top" checked> Sertakan prioritas / kendala</label>
+        </div>
+        <textarea id="wa-text" class="wa-text" rows="15" aria-label="Teks laporan WhatsApp"></textarea>
+        <div class="wa-foot">
+          <span id="wa-copy-msg" class="wa-msg"></span>
+          <div class="wa-btns">
+            <button id="wa-copy" class="btn" type="button">📋 Salin Teks</button>
+            <button id="wa-open" class="btn primary" type="button">💬 Buka WhatsApp</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="assets/vendor/chart.umd.min.js"></script>
+  <script src="assets/vendor/xlsx.full.min.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/kwh.js"></script>
+  <script src="assets/js/amr.js"></script>
+  <script src="assets/js/kwhtua.js"></script>
+  <script src="assets/js/lbkb.js"></script>
+  <script src="assets/js/gmkpi.js"></script>
+  <script src="assets/js/hargardu.js"></script>
+  <script src="assets/js/wa.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

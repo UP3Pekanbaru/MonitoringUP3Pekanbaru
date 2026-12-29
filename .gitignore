@@ -1,0 +1,4 @@
+*.zip
+*.csv
+Thumbs.db
+.DS_Store
