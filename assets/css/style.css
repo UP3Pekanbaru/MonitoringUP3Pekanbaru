@@ -214,42 +214,45 @@ dialog::backdrop{background:rgba(8,12,28,.55);backdrop-filter:blur(3px)}
 /* ---------- PDF Ringkasan Kinerja ---------- */
 .pdf-dlg-body{padding:14px 20px 20px;max-height:80vh}
 .pdf-toolbar{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px}
-.pdf-toolbar #pdf-do-print{margin-left:auto}
+.pdf-btns{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
 .pdf-sheet{background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:12px;overflow:hidden;box-shadow:0 6px 24px rgba(15,23,42,.08);font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif}
-.pdf-banner{background:#12233b;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.pdf-banner{background:#0c1c36;color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .pdf-banner-l{display:flex;align-items:center;gap:12px}
-.pdf-bar{width:4px;height:40px;border-radius:4px;background:#facc15;flex:none}
-.pdf-logo{height:34px;padding:3px 6px;border-radius:7px;background:#fff;display:inline-flex;align-items:center;flex:none}
-.pdf-logo img{height:100%;width:auto;display:block;object-fit:contain}
-.pdf-org{font-size:12px;color:#cbd5e1;font-weight:600}
-.pdf-banner h2{font-size:23px;font-weight:800;letter-spacing:-.3px;line-height:1.15;color:#fff;margin-top:2px}
+.pdf-bar{width:4px;height:42px;border-radius:4px;background:#facc15;flex:none}
+.pdf-org{font-size:12.5px;color:#cbd5e1;font-weight:600}
+.pdf-banner h2{font-size:25px;font-weight:800;letter-spacing:-.3px;line-height:1.15;color:#fff;margin-top:2px}
 .pdf-banner-r{text-align:right}
-.pdf-cap{font-size:10px;letter-spacing:.8px;color:#facc15;font-weight:700}
-.pdf-ts{font-size:12px;color:#e2e8f0;margin-top:2px}
-.pdf-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:12px 18px;background:#f8fafc;border-bottom:1px solid #e2e8f0}
+.pdf-cap{font-size:10px;letter-spacing:.9px;color:#facc15;font-weight:700}
+.pdf-ts{font-size:12.5px;color:#e2e8f0;margin-top:2px}
+.pdf-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:13px 20px;background:#ffffff;border-bottom:1px solid #e2e8f0}
 .pdf-strip>div{display:flex;flex-direction:column}
-.pdf-strip b{font-size:21px;font-weight:800;color:#0f172a;line-height:1.1}
+.pdf-strip b{font-size:22px;font-weight:800;color:#0f172a;line-height:1.1}
 .pdf-strip b.warn-c{color:#d97706}
 .pdf-strip span{font-size:11.5px;color:#64748b;margin-top:2px}
-.pdf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px 14px;background:#f1f5f9}
-.pdf-card{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px 11px;display:flex;flex-direction:column;gap:8px;min-width:0}
-.pdf-card-h{display:flex;align-items:flex-start;gap:7px}
-.pdf-c-bar{width:3.5px;height:28px;border-radius:4px;background:var(--ac);flex:none;margin-top:1px}
-.pdf-card-h h4{font-size:13px;font-weight:800;color:var(--ac);line-height:1.2}
-.pdf-card-h small{display:block;font-size:10px;color:#64748b;margin-top:1px;line-height:1.25}
+.pdf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;padding:13px 16px;background:#eef2f6}
+.pdf-card{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.pdf-card-h{display:flex;align-items:flex-start;gap:8px}
+.pdf-c-bar{width:4px;height:30px;border-radius:4px;flex:none;margin-top:1px}
+.pdf-card-h h4{font-size:13.5px;font-weight:800;line-height:1.2}
+.pdf-card-h small{display:block;font-size:10px;color:#64748b;margin-top:2px;line-height:1.25}
 .pdf-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.pdf-stat{background:#f8fafc;border:1px solid #eef2f7;border-radius:7px;padding:6px 7px;min-width:0}
+.pdf-stat{background:#f4f7fb;border:1px solid #e9eef5;border-radius:7px;padding:7px 8px;min-width:0}
 .pdf-slbl{font-size:9.5px;color:#475569;font-weight:600;line-height:1.2}
-.pdf-sval{font-size:15px;font-weight:800;color:#0f172a;line-height:1.15;margin:2px 0;overflow-wrap:anywhere}
+.pdf-sval{font-size:15.5px;font-weight:800;color:#0f172a;line-height:1.15;margin:3px 0;overflow-wrap:anywhere}
 .pdf-sval.bad{color:#dc2626}.pdf-sval.warn{color:#d97706}.pdf-sval.ok{color:#059669}
 .pdf-ssub{font-size:9px;color:#64748b;line-height:1.25}
-.pdf-trend{display:grid;grid-template-columns:92px 1fr;gap:8px;align-items:end;padding-top:4px;border-top:1px dashed #e2e8f0}
+.pdf-trend{display:grid;grid-template-columns:100px 1fr;gap:8px;align-items:end;padding-top:5px;border-top:1px dashed #e2e8f0}
 .pdf-tlbl{font-size:9.5px;font-weight:700;color:#334155;line-height:1.25}
-.pdf-tval{font-size:12px;font-weight:800;color:#0f172a;margin-top:2px}
-.pdf-svg{width:100%;height:42px;display:block}
+.pdf-tval{font-size:12.5px;font-weight:800;color:#0f172a;margin-top:2px}
+.pdf-bars{display:flex;align-items:flex-end;justify-content:space-between;gap:5px;height:46px;padding-top:2px}
+.pdf-bcol{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.pdf-b{width:100%;max-width:22px;border-radius:3px 3px 1px 1px}
+.pdf-bcol span{font-size:8.5px;color:#64748b;line-height:1;white-space:nowrap}
 .pdf-empty-bars{font-size:10px;color:#94a3b8;padding:10px 0}
-.pdf-cfoot{font-size:9.5px;color:#64748b;line-height:1.3;padding-top:4px;border-top:1px solid #f1f5f9}
-.pdf-foot{display:flex;justify-content:space-between;align-items:center;padding:8px 16px;font-size:10px;color:#64748b;background:#fff;border-top:1px solid #e2e8f0}
+.pdf-cfoot{font-size:9.5px;color:#64748b;line-height:1.3;padding-top:5px;border-top:1px solid #f1f5f9}
+.pdf-foot{display:flex;justify-content:space-between;align-items:center;padding:9px 16px;font-size:10px;color:#64748b;background:#fff;border-top:1px solid #e2e8f0}
+.pdf-sheet.pdf-capture{border:0;border-radius:0;box-shadow:none;width:940px}
+.pdf-sheet.pdf-capture .pdf-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 
 body.loading main{opacity:.65;transition:.2s}
 
@@ -314,7 +317,7 @@ body.loading main{opacity:.65;transition:.2s}
   .dlg-body dl{grid-template-columns:1fr}
   .wa-btns{width:100%;margin-left:0}.wa-btns .btn{flex:1;justify-content:center}
   .pdf-grid,.pdf-strip{grid-template-columns:1fr}
-  .pdf-toolbar #pdf-do-print{width:100%;margin-left:0;justify-content:center}
+  .pdf-btns{width:100%;margin-left:0}.pdf-btns .btn{flex:1;justify-content:center}
   .pdf-banner-r{text-align:left}
   .foot{padding:14px 12px 24px;font-size:11.5px}
 }

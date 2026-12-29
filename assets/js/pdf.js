@@ -1,10 +1,11 @@
 /* =====================================================================
    RINGKASAN KINERJA PDF: rangkum seluruh 6 monitoring dalam 1 halaman A4
    Mirip executive report PLN: header navy, strip ringkasan, 6 kartu
-   (4 indikator + mini grafik tren bulanan SVG) + siap Cetak / Save PDF.
+   (4 indikator + mini grafik tren bulanan HTML/CSS) + langsung simpan PDF.
    ===================================================================== */
 const PdfReport = {
   state: { unit: '', year: '' },
+  libPromise: null,
 
   init() {
     const dlg = $('#pdf-modal');
@@ -15,6 +16,7 @@ const PdfReport = {
     });
     $('#pdf-unit').onchange = e => { this.state.unit = e.target.value; this.render(); };
     $('#pdf-year').onchange = e => { this.state.year = e.target.value; this.render(); };
+    $('#pdf-do-save').onclick = () => this.downloadPdf();
     $('#pdf-do-print').onclick = () => window.print();
   },
 
@@ -30,7 +32,7 @@ const PdfReport = {
 
   syncControls() {
     const uSel = $('#pdf-unit'), ySel = $('#pdf-year');
-    const prevU = this.state.unit, prevY = this.state.year;
+    const prevU = this.state.unit;
     uSel.innerHTML = '<option value="">UP3 Pekanbaru (Semua ULP)</option>' +
       UNIT_ORDER.map(u => `<option value="${esc(u)}" ${prevU === u ? 'selected' : ''}>${esc(Data.shortUnit(u))}</option>`).join('');
 
@@ -51,33 +53,113 @@ const PdfReport = {
     const keys = Object.keys(App.MODS);
     const pending = keys.filter(k => !App.MODS[k].mod().loaded);
     if (!pending.length) {
-      st.textContent = '✓ Seluruh 6 monitoring siap dicetak';
+      st.textContent = '✓ 6 / 6 monitoring siap';
       st.className = 'chip ok';
       return;
     }
-    st.textContent = `Memuat ${pending.length} monitoring lainnya…`;
+    st.textContent = `Memuat ${pending.length} monitoring…`;
     st.className = 'chip loading';
     await Promise.all(pending.map(k => App.loadTab(k, true)));
     const ready = keys.filter(k => App.MODS[k].mod().loaded).length;
-    st.textContent = ready === keys.length ? '✓ Seluruh 6 monitoring siap dicetak' : `✓ ${ready}/${keys.length} monitoring dimuat`;
+    st.textContent = ready === keys.length ? '✓ 6 / 6 monitoring siap' : `✓ ${ready}/${keys.length} monitoring siap`;
     st.className = ready === keys.length ? 'chip ok' : 'chip warn';
   },
 
-  miniBarsSvg(series, color) {
-    // series: array of { label, val } (max 6-8 bars)
+  loadPdfLibs() {
+    if (window.html2canvas && window.jspdf?.jsPDF) return Promise.resolve(true);
+    if (this.libPromise) return this.libPromise;
+    const loadScript = src => new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = res;
+      s.onerror = () => rej(new Error('Gagal memuat ' + src));
+      document.head.appendChild(s);
+    });
+    this.libPromise = Promise.all([
+      window.html2canvas ? Promise.resolve() : loadScript('assets/vendor/html2canvas.min.js'),
+      window.jspdf?.jsPDF ? Promise.resolve() : loadScript('assets/vendor/jspdf.umd.min.js')
+    ]).then(() => true).catch(err => { this.libPromise = null; throw err; });
+    return this.libPromise;
+  },
+
+  async downloadPdf() {
+    const btn = $('#pdf-do-save'), st = $('#pdf-load-status');
+    const orig = btn.textContent;
+    btn.disabled = true;
+    try {
+      await this.ensureAllLoaded();
+      this.render();
+      btn.textContent = '⏳ Membuat PDF…';
+      st.textContent = 'Menyiapkan file PDF…';
+      st.className = 'chip loading';
+      await this.loadPdfLibs();
+
+      // Render klon sheet pada lebar tetap A4 (940px) agar hasil dari HP & laptop selalu rapi 1 lembar 3 kolom
+      const src = $('#pdf-sheet');
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;left:-99999px;top:0;width:940px;background:#ffffff;z-index:-1;';
+      const clone = src.cloneNode(true);
+      clone.classList.add('pdf-capture');
+      host.appendChild(clone);
+      document.body.appendChild(host);
+
+      let canvas;
+      try {
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        canvas = await window.html2canvas(clone, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+          logging: false,
+          width: 940,
+          windowWidth: 940
+        });
+      } finally {
+        host.remove();
+      }
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4', compress: true });
+      const pageW = 210, pageH = 297, margin = 6;
+      const maxW = pageW - margin * 2, maxH = pageH - margin * 2;
+      let drawW = maxW;
+      let drawH = (canvas.height * drawW) / canvas.width;
+      if (drawH > maxH) {
+        drawH = maxH;
+        drawW = (canvas.width * drawH) / canvas.height;
+      }
+      const x = (pageW - drawW) / 2;
+      const y = margin;
+      const imgData = canvas.toDataURL('image/png');
+      pdf.addImage(imgData, 'PNG', x, y, drawW, drawH, undefined, 'FAST');
+
+      const unitSlug = (this.state.unit ? Data.shortUnit(this.state.unit) : 'UP3-Pekanbaru').replace(/[^a-z0-9]+/gi, '-');
+      const yrSlug = this.state.year ? `-${this.state.year}` : '';
+      const dtSlug = new Date().toISOString().slice(0, 10);
+      pdf.save(`Ringkasan-Kinerja-${unitSlug}${yrSlug}-${dtSlug}.pdf`);
+
+      st.textContent = '✓ File PDF tersimpan';
+      st.className = 'chip ok';
+    } catch (e) {
+      console.error('PDF export error', e);
+      st.textContent = 'Gagal membuat PDF';
+      st.className = 'chip err';
+      alert('Gagal membuat file PDF: ' + (e.message || e));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = orig;
+    }
+  },
+
+  miniBarsHtml(series, color) {
     const slice = series.slice(-6);
     if (!slice.length) return '<div class="pdf-empty-bars">Belum ada tren bulanan</div>';
     const max = Math.max(1, ...slice.map(s => s.val));
-    const w = 220, h = 44, bw = 22, gap = (w - slice.length * bw) / (slice.length + 1);
-    const bars = slice.map((s, i) => {
-      const x = Math.round(gap + i * (bw + gap));
-      const bh = s.val ? Math.max(3, Math.round((s.val / max) * 28)) : 2;
-      const y = 30 - bh;
+    return `<div class="pdf-bars">${slice.map((s, i) => {
+      const h = s.val ? Math.max(4, Math.round((s.val / max) * 32)) : 3;
       const op = i === slice.length - 1 ? 1 : 0.78;
-      return `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="3" fill="${color}" fill-opacity="${op}" />
-        <text x="${x + bw / 2}" y="42" text-anchor="middle" font-size="8" fill="#64748b">${esc(s.label)}</text>`;
-    }).join('');
-    return `<svg viewBox="0 0 ${w} ${h}" class="pdf-svg" preserveAspectRatio="none">${bars}</svg>`;
+      return `<div class="pdf-bcol"><div class="pdf-b" style="height:${h}px;background:${color};opacity:${op}"></div><span>${esc(s.label)}</span></div>`;
+    }).join('')}</div>`;
   },
 
   monthlySeries(rows, yrFilter, dateGetter = r => r.year * 12 + r.month, hasDate = r => r.year && r.month != null) {
@@ -89,6 +171,12 @@ const PdfReport = {
     }
     const keys = [...map.keys()].sort((a, b) => a - b);
     return keys.map(k => ({ key: k, label: MON3[k % 12], val: map.get(k) || 0 }));
+  },
+
+  /** Urutkan indikator merah & jingga di awal (maks 4) seperti layout contoh */
+  orderStats(stats) {
+    const rank = { bad: 0, warn: 1, ok: 2, neutral: 3 };
+    return [...stats].sort((a, b) => (rank[a.tone] ?? 3) - (rank[b.tone] ?? 3)).slice(0, 4);
   },
 
   buildCards() {
@@ -120,13 +208,13 @@ const PdfReport = {
         title: 'kWh & MCB Gangguan',
         sub: `Data s.d. ${lastDt.getTime() ? fmtDate(lastDt) : '-'} · UP3PKU & KOTIM`,
         accent: '#0d9488',
-        stats: [
+        stats: this.orderStats([
           { label: 'Belum diganti', val: fmt(pend.length), sub: pend.length ? `${fmt(over7)} lewat 7 hr · max ${fmt(oldest)} hr` : 'Tidak ada tunggakan', tone: over7 ? 'bad' : pend.length ? 'warn' : 'ok' },
           { label: 'Dummy terpasang', val: `${fmt(dummyPasang)} unit`, sub: `Sisa ${fmt(dummySisa)} dari ${fmt(dummyStok)} stok`, tone: dummySisa < 0 ? 'bad' : dummyPasang ? 'warn' : 'ok' },
           { label: 'Total laporan', val: fmt(rows.length), sub: `${fmt(done)} sudah diganti (${fmt1(pct(done, rows.length))}%)`, tone: 'ok' },
           { label: 'Kebutuhan kWh', val: `${fmt(needSum)} unit`, sub: `1P ${fmt(n1)} · 3P 5/80 ${fmt(n38)} · 5/10 ${fmt(n31)}`, tone: 'neutral' }
-        ],
-        trendTitle: 'Laporan gangguan per bulan',
+        ]),
+        trendTitle: 'Gangguan per bulan',
         trendHighlight: lastMo ? `${lastMo.label} ${fmt(lastMo.val)}` : '-',
         series: ser,
         foot: `kWh blm: ${fmt(kwhPend.length)} · MCB/MCCB blm: ${fmt(pend.filter(r => /MCB/.test(r.kelompok)).length)} · Sambung langsung: ${fmt(rows.filter(r => r.tindak === 'SAMBUNG LANGSUNG').length)}`
@@ -148,13 +236,13 @@ const PdfReport = {
         title: 'Monitoring AMRisasi',
         sub: `Data s.d. ${lastDt.getTime() ? fmtDate(lastDt) : '-'} · REKAP & Kendala`,
         accent: '#0284c7',
-        stats: [
-          { label: 'Total pekerjaan', val: fmt(rows.length), sub: `${fmt(am)} AMRisasi · ${fmt(pm)} pemeliharaan`, tone: 'ok' },
+        stats: this.orderStats([
           { label: 'Kendala meter', val: fmt(kend.length), sub: topKend ? `Terbanyak: ${topKend[0]}` : 'Tidak ada kendala', tone: kend.length > 20 ? 'bad' : kend.length ? 'warn' : 'ok' },
+          { label: 'Total pekerjaan', val: fmt(rows.length), sub: `${fmt(am)} AMRisasi · ${fmt(pm)} pemeliharaan`, tone: 'ok' },
           { label: 'AMRisasi baru', val: fmt(am), sub: `${fmt1(pct(am, rows.length))}% dari total pekerjaan`, tone: 'neutral' },
           { label: 'Merk terbanyak', val: topMerk ? topMerk[0] : '-', sub: topMerk ? `${fmt(topMerk[1])} meter terpasang` : '-', tone: 'neutral' }
-        ],
-        trendTitle: 'Realisasi AMRisasi per bulan',
+        ]),
+        trendTitle: 'Realisasi per bulan',
         trendHighlight: lastMo ? `${lastMo.label} ${fmt(lastMo.val)}` : '-',
         series: ser,
         foot: `Pemeliharaan terbanyak: ${topPerb ? `${topPerb[0]} (${fmt(topPerb[1])})` : '-'} · Kunjungan ulang kendala: ${fmt(kend.length)}`
@@ -176,16 +264,16 @@ const PdfReport = {
         title: 'Monitoring kWh Tua',
         sub: `Target ODS ${fmt(ods.length)} · kWh Valid ${fmt(val.length)}`,
         accent: '#7c3aed',
-        stats: [
+        stats: this.orderStats([
           { label: 'Realisasi ODS', val: `${fmt1(pOds)}%`, sub: `${fmt(odsDone)} realisasi · target ${fmt(ods.length)}`, tone: pOds >= 80 ? 'ok' : pOds >= 50 ? 'warn' : 'bad' },
           { label: 'Sisa target ODS', val: fmt(odsSisa), sub: `Usia >30 th: ${fmt(ods.filter(r => !r.done && /30/.test(r.range)).length)} sisa`, tone: odsSisa ? 'warn' : 'ok' },
-          { label: 'kWh Valid selesai', val: fmt(valDone), sub: `${fmt1(pct(valDone, val.length))}% dari ${fmt(val.length)} meter`, tone: 'ok' },
-          { label: 'Sisa kWh Valid', val: fmt(valSisa), sub: 'Status tahun meter tidak valid', tone: valSisa ? 'warn' : 'ok' }
-        ],
+          { label: 'Sisa kWh Valid', val: fmt(valSisa), sub: 'Tahun meter tidak valid', tone: valSisa ? 'warn' : 'ok' },
+          { label: 'kWh Valid selesai', val: fmt(valDone), sub: `${fmt1(pct(valDone, val.length))}% dari ${fmt(val.length)} meter`, tone: 'ok' }
+        ]),
         trendTitle: 'Realisasi ODS per bulan',
         trendHighlight: lastMo ? `${lastMo.label} ${fmt(lastMo.val)}` : '-',
         series: ser,
-        foot: `Range >25–30 th & >30 th sisa: ${fmt(ods.filter(r => !r.done && /(26|30)/.test(r.range)).length)} meter · kWh Valid total: ${fmt(val.length)}`
+        foot: `Range 26–30 th & >30 th belum ganti: ${fmt(ods.filter(r => !r.done && /(26|30)/.test(r.range)).length)} meter · kWh Valid total: ${fmt(val.length)}`
       });
     }
 
@@ -207,17 +295,17 @@ const PdfReport = {
       cards.push({
         title: 'Monitoring LBKB',
         sub: `BLTH s.d. ${lastBlth ? `${MON3[+lastBlth.slice(4, 6) - 1]} ${lastBlth.slice(0, 4)}` : '-'} · Kelainan Baca`,
-        accent: '#4f46e5',
-        stats: [
+        accent: '#2563eb',
+        stats: this.orderStats([
           { label: 'IDPEL Berulang ≥2×', val: fmt(rep2), sub: `${fmt(rep3)} pelanggan berulang ≥3×`, tone: rep2 ? 'bad' : 'ok' },
           { label: 'Belum ganti/verif', val: fmt(belum), sub: `${fmt(sudah)} sudah (${fmt1(pct(sudah, rows.length))}%)`, tone: belum ? 'warn' : 'ok' },
           { label: 'Total kasus LBKB', val: fmt(rows.length), sub: `${fmt(byId.size)} pelanggan unik`, tone: 'neutral' },
           { label: 'Penyebab utama', val: topSebab ? topSebab[0] : '-', sub: topSebab ? `${fmt(topSebab[1])} kasus (${fmt1(pct(topSebab[1], rows.length))}%)` : '-', tone: 'neutral' }
-        ],
+        ]),
         trendTitle: 'Kasus LBKB per bulan',
         trendHighlight: lastMo ? `${lastMo.label} ${fmt(lastMo.val)}` : '-',
         series: ser,
-        foot: `Kelainan berulang minimal 2 bulan tercatat: ${fmt(rep2)} IDPEL · Macet: ${fmt(rows.filter(r => /MACET/i.test(r.sebab)).length)}`
+        foot: `Prioritas berulang ≥2 bulan: ${fmt(rep2)} IDPEL · Macet: ${fmt(rows.filter(r => /MACET/i.test(r.sebab)).length)}`
       });
     }
 
@@ -242,13 +330,13 @@ const PdfReport = {
         title: 'Ganti Meter KPI',
         sub: `Data s.d. ${lastDt.getTime() ? fmtDate(lastDt) : '-'} · tglremaja`,
         accent: '#059669',
-        stats: [
+        stats: this.orderStats([
           { label: 'Capaian target', val: `${fmt1(pCapai)}%`, sub: `${fmt(rows.length)} / ${fmt(tg.sdBln)} target s.d. ${MON3[maxMo]}`, tone: pCapai >= 95 ? 'ok' : pCapai >= 75 ? 'warn' : 'bad' },
           { label: 'Target 1 tahun', val: fmt(tg.tahun), sub: `Realisasi ${fmt1(pct(rows.length, tg.tahun))}% setahun`, tone: 'neutral' },
           { label: 'Pasca / Prabayar', val: `${fmt(pasca)} / ${fmt(pra)}`, sub: `Pasca ${fmt1(pct(pasca, rows.length))}% · Pra ${fmt1(pct(pra, rows.length))}%`, tone: 'neutral' },
           { label: 'Rata-rata usia', val: aged.length ? `${fmt1(avgAge)} th` : '-', sub: `Usia >15 th: ${fmt(aged.filter(r => r.usia > 15).length)} meter`, tone: 'neutral' }
-        ],
-        trendTitle: 'Realisasi ganti meter per bulan',
+        ]),
+        trendTitle: 'Realisasi per bulan',
         trendHighlight: lastMo ? `${lastMo.label} ${fmt(lastMo.val)}` : '-',
         series: ser,
         foot: `Sebab terbanyak: ${topSebab ? `${topSebab[0]} (${fmt(topSebab[1])})` : '-'} · Sisa target: ${fmt(Math.max(0, tg.sdBln - rows.length))}`
@@ -271,19 +359,19 @@ const PdfReport = {
       const ser = this.monthlySeries([...hgRows, ...valRows], y);
       const lastMo = ser[ser.length - 1];
       cards.push({
-        title: 'HarGardu & Validasi Potensial',
+        title: 'HarGardu & Validasi',
         sub: `Master ${fmt(mRows.length)} plg · GPS ${fmt(geo)} titik`,
         accent: '#dc2626',
-        stats: [
-          { label: 'Belum HarGardu', val: fmt(belumHg), sub: `${fmt(sudahHg)} sudah (${fmt1(pHg)}% Master)`, tone: belumHg ? 'warn' : 'ok' },
+        stats: this.orderStats([
           { label: 'Belum Validasi', val: fmt(belumVal), sub: `${fmt(sudahVal)} sudah (${fmt1(pVal)}% Master)`, tone: belumVal ? 'bad' : 'ok' },
-          { label: 'Realisasi HarGardu', val: fmt(hgRows.length), sub: `Unik ${fmt(hgIds.size)} plg (${y || 'semua th'})`, tone: 'neutral' },
-          { label: 'Realisasi Validasi', val: fmt(valRows.length), sub: `Anomali: ${fmt(anom)} · Normal: ${fmt(valRows.filter(r => r.statusKet === 'Normal').length)}`, tone: anom ? 'warn' : 'ok' }
-        ],
-        trendTitle: 'HarGardu + Validasi per bulan',
+          { label: 'Belum HarGardu', val: fmt(belumHg), sub: `${fmt(sudahHg)} sudah (${fmt1(pHg)}% Master)`, tone: belumHg ? 'warn' : 'ok' },
+          { label: 'Realisasi Validasi', val: fmt(valRows.length), sub: `Anomali: ${fmt(anom)} · Normal: ${fmt(valRows.filter(r => r.statusKet === 'Normal').length)}`, tone: anom ? 'warn' : 'ok' },
+          { label: 'Realisasi HarGardu', val: fmt(hgRows.length), sub: `Unik ${fmt(hgIds.size)} plg (${y || 'semua th'})`, tone: 'neutral' }
+        ]),
+        trendTitle: 'Kegiatan per bulan',
         trendHighlight: lastMo ? `${lastMo.label} ${fmt(lastMo.val)}` : '-',
         series: ser,
-        foot: `Pelanggan Master belum pernah HarGardu: ${fmt(belumHg)} · Belum validasi: ${fmt(belumVal)} · GPS terpetakan: ${fmt(geo)}`
+        foot: `Master belum HarGardu: ${fmt(belumHg)} · Belum validasi: ${fmt(belumVal)} · GPS terpetakan: ${fmt(geo)}`
       });
     }
 
@@ -307,7 +395,6 @@ const PdfReport = {
       <div class="pdf-banner">
         <div class="pdf-banner-l">
           <div class="pdf-bar"></div>
-          <div class="pdf-logo"><img src="assets/img/logo-pln.png" alt="PLN"></div>
           <div>
             <div class="pdf-org">${esc(unitTitle)} · ${esc(scopeTxt)}</div>
             <h2>Ringkasan Kinerja</h2>
@@ -320,18 +407,18 @@ const PdfReport = {
       </div>
 
       <div class="pdf-strip">
-        <div><b>${cards.length} / 6</b><span>Monitoring aktif</span></div>
+        <div><b>${cards.length} / 6</b><span>Monitoring dengan data</span></div>
         <div><b>${totalInd}</b><span>Total indikator</span></div>
         <div><b class="${attnInd ? 'warn-c' : ''}">${attnInd}</b><span>Indikator perlu perhatian</span></div>
       </div>
 
       <div class="pdf-grid">
         ${cards.map(c => `
-          <section class="pdf-card" style="--ac:${c.accent}">
+          <section class="pdf-card">
             <div class="pdf-card-h">
-              <div class="pdf-c-bar"></div>
+              <div class="pdf-c-bar" style="background:${c.accent}"></div>
               <div>
-                <h4>${esc(c.title)}</h4>
+                <h4 style="color:${c.accent}">${esc(c.title)}</h4>
                 <small>${esc(c.sub)}</small>
               </div>
             </div>
@@ -348,14 +435,14 @@ const PdfReport = {
                 <div class="pdf-tlbl">${esc(c.trendTitle)}</div>
                 <div class="pdf-tval">${esc(c.trendHighlight)}</div>
               </div>
-              ${this.miniBarsSvg(c.series, c.accent)}
+              ${this.miniBarsHtml(c.series, c.accent)}
             </div>
             <div class="pdf-cfoot">${esc(c.foot)}</div>
           </section>`).join('')}
       </div>
 
       <div class="pdf-foot">
-        <span>Maksimal 4 indikator per monitoring. Indikator merah dan jingga menunjukkan hal yang perlu perhatian.</span>
+        <span>Maksimal 4 indikator per monitoring. Indikator merah dan jingga ditampilkan lebih dulu.</span>
         <span>1 / 1</span>
       </div>`;
   }
