@@ -312,11 +312,19 @@ const PdfReport = {
     // 5) Ganti Meter KPI
     if (GmKpi.loaded) {
       const rows = GmKpi.rows.filter(r => uMatch(r) && yMatch(r));
-      const maxMo = rows.length ? Math.max(...rows.map(r => r.month)) : new Date().getMonth();
-      const tg = u ? GmKpi.targetForUnit(u, maxMo) : [...GmKpi.target.keys()].reduce((a, k) => {
-        const t = GmKpi.targetForUnit(k, maxMo);
-        a.sdBln += t.sdBln; a.tahun += t.tahun; return a;
-      }, { sdBln: 0, tahun: 0 });
+      const activeMos = GmKpi.activeMonthsFor(rows);
+      const maxMo = activeMos.length ? activeMos[activeMos.length - 1] : new Date().getMonth();
+      const calcTg = unit => {
+        const arr = GmKpi.target.get(unit);
+        if (!arr) return { sdBln: 0, thn: 0 };
+        const thn = arr.reduce((a, b) => a + b, 0);
+        let sd = 0; activeMos.forEach(m => (sd += arr[m] || 0));
+        return { sdBln: sd || thn, thn };
+      };
+      const tg = u ? calcTg(u) : [...GmKpi.target.keys()].reduce((a, k) => {
+        const t = calcTg(k);
+        a.sdBln += t.sdBln; a.thn += t.thn; return a;
+      }, { sdBln: 0, thn: 0 });
       const pCapai = pct(rows.length, tg.sdBln);
       const pasca = rows.filter(r => r.layanan === 'Pascabayar').length;
       const pra = rows.filter(r => r.layanan === 'Prabayar').length;
@@ -332,7 +340,7 @@ const PdfReport = {
         accent: '#059669',
         stats: this.orderStats([
           { label: 'Capaian target', val: `${fmt1(pCapai)}%`, sub: `${fmt(rows.length)} / ${fmt(tg.sdBln)} target s.d. ${MON3[maxMo]}`, tone: pCapai >= 95 ? 'ok' : pCapai >= 75 ? 'warn' : 'bad' },
-          { label: 'Target 1 tahun', val: fmt(tg.tahun), sub: `Realisasi ${fmt1(pct(rows.length, tg.tahun))}% setahun`, tone: 'neutral' },
+          { label: 'Target 1 tahun', val: fmt(tg.thn), sub: `Realisasi ${fmt1(pct(rows.length, tg.thn))}% setahun`, tone: 'neutral' },
           { label: 'Pasca / Prabayar', val: `${fmt(pasca)} / ${fmt(pra)}`, sub: `Pasca ${fmt1(pct(pasca, rows.length))}% · Pra ${fmt1(pct(pra, rows.length))}%`, tone: 'neutral' },
           { label: 'Rata-rata usia', val: aged.length ? `${fmt1(avgAge)} th` : '-', sub: `Usia >15 th: ${fmt(aged.filter(r => r.usia > 15).length)} meter`, tone: 'neutral' }
         ]),
@@ -345,7 +353,7 @@ const PdfReport = {
 
     // 6) HarGardu & Validasi Potensial
     if (HarGardu.loaded) {
-      const mRows = HarGardu.masterEnriched.filter(uMatch);
+      const mRows = (HarGardu.masterEnriched || []).filter(uMatch);
       const hgRows = HarGardu.hg.filter(r => uMatch(r) && yMatch(r));
       const valRows = HarGardu.val.filter(r => r.done && uMatch(r) && yMatch(r));
       const hgIds = new Set(hgRows.map(r => r.idpel)), valIds = new Set(valRows.map(r => r.idpel));
