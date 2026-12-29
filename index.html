@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://docs.google.com" crossorigin>
   <link rel="dns-prefetch" href="https://docs.google.com">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23ffed00'/%3E%3Cpath d='M8 24c8-5 16 5 24 0s16 5 24 0M8 34c8-5 16 5 24 0s16 5 24 0M8 44c8-5 16 5 24 0s16 5 24 0' stroke='%2300a2e9' stroke-width='5' fill='none'/%3E%3Cpath d='M36 6 20 35h13l-4 23 19-31H35z' fill='%23ef2929'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261229a">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261229c">
 </head>
 <body>
   <header class="topbar">
@@ -30,6 +30,7 @@
       <button id="btn-theme" class="btn ghost" title="Ganti tema">🌙<span>Gelap</span></button>
       <button id="btn-wa" class="btn ghost" title="Buat teks laporan WhatsApp">📲<span>Laporan WA</span></button>
       <button id="btn-print" class="btn ghost" title="Cetak ringkasan semua monitoring (PDF)">🖨<span>Cetak PDF</span></button>
+      <button id="btn-ppt" class="btn ghost" title="Buat laporan presentasi PowerPoint (.pptx)">📽️<span>Laporan PPT</span></button>
       <button id="btn-help" class="btn primary" title="Panduan membaca dashboard">?<span>Panduan</span></button>
     </div>
   </header>
@@ -631,6 +632,56 @@
     </div>
   </dialog>
 
+  <dialog id="ppt-modal" class="wide">
+    <div class="dlg">
+      <header>
+        <div>
+          <h2>Buat Laporan Presentasi PowerPoint (PPT)</h2>
+          <p class="card-sub">Format resmi PLN x Danantara UP3 Pekanbaru (16:9) lengkap dengan grafik, rekap ULP, dan narasi progres otomatis.</p>
+        </div>
+        <button class="btn ghost" data-close aria-label="Tutup">✕</button>
+      </header>
+      <div class="dlg-body ppt-dlg-body">
+        <div class="ppt-toolbar">
+          <label class="field"><span>Unit / ULP</span><select id="ppt-unit"></select></label>
+          <label class="field"><span>Tahun</span><select id="ppt-year"></select></label>
+          <label class="field"><span>Gaya Narasi</span>
+            <select id="ppt-tone">
+              <option value="exec">Eksekutif &amp; Rekomendasi</option>
+              <option value="concise">Ringkas &amp; Faktual</option>
+            </select>
+          </label>
+          <span id="ppt-load-status" class="chip loading">Memuat semua monitoring…</span>
+        </div>
+
+        <div class="ppt-inputs">
+          <label class="field ppt-title-f"><span>Judul / Agenda Presentasi</span><input id="ppt-title" type="text" value="LAPORAN PROGRES PEKERJAAN MONITORING TERPADU" placeholder="Judul slide cover…"></label>
+          <label class="field ppt-note-f"><span>Catatan Tambahan Pimpinan (opsional)</span><input id="ppt-note" type="text" placeholder="Contoh: Fokus penyelesaian tunggakan >7 hr sebelum akhir bulan…"></label>
+        </div>
+
+        <div class="ppt-mods" id="ppt-mods">
+          <span class="ppt-mods-lbl">Modul disertakan:</span>
+          <label class="chk"><input type="checkbox" value="kwh" checked> kWh &amp; MCB</label>
+          <label class="chk"><input type="checkbox" value="amr" checked> AMRisasi</label>
+          <label class="chk"><input type="checkbox" value="kwhtua" checked> kWh Tua</label>
+          <label class="chk"><input type="checkbox" value="lbkb" checked> LBKB</label>
+          <label class="chk"><input type="checkbox" value="gmkpi" checked> Ganti Meter KPI</label>
+          <label class="chk"><input type="checkbox" value="hargardu" checked> HarGardu &amp; Validasi</label>
+        </div>
+
+        <div id="ppt-preview" class="ppt-preview"></div>
+
+        <div class="wa-foot">
+          <span class="muted">Template: PLN x Danantara Indonesia (16:9 widescreen · grafik editable)</span>
+          <div class="pdf-btns">
+            <button id="ppt-copy-nar" class="btn ghost" type="button">📋 Salin Narasi</button>
+            <button id="ppt-do-save" class="btn primary" type="button">⬇ Unduh PPT (.pptx)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <script defer src="assets/vendor/chart.umd.min.js"></script>
   <script defer src="assets/js/config.js?v=20261229a"></script>
   <script defer src="assets/js/data.js?v=20261229a"></script>
@@ -643,6 +694,7 @@
   <script defer src="assets/js/hargardu.js?v=20261229a"></script>
   <script defer src="assets/js/wa.js?v=20261229a"></script>
   <script defer src="assets/js/pdf.js?v=20261229b"></script>
-  <script defer src="assets/js/main.js?v=20261229a"></script>
+  <script defer src="assets/js/ppt.js?v=20261229c"></script>
+  <script defer src="assets/js/main.js?v=20261229c"></script>
 </body>
 </html>

@@ -253,6 +253,24 @@ dialog::backdrop{background:rgba(8,12,28,.55);backdrop-filter:blur(3px)}
 .pdf-foot{display:flex;justify-content:space-between;align-items:center;padding:9px 16px;font-size:10px;color:#64748b;background:#fff;border-top:1px solid #e2e8f0}
 .pdf-sheet.pdf-capture{border:0;border-radius:0;box-shadow:none;width:940px}
 .pdf-sheet.pdf-capture .pdf-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ppt-dlg-body{display:flex;flex-direction:column;gap:12px}
+.ppt-toolbar,.ppt-inputs{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}
+.ppt-inputs .field{flex:1 1 280px}
+.ppt-inputs input[type=text]{border:1px solid var(--line);border-radius:10px;padding:7px 11px;font:inherit;font-size:13px;background:var(--card);color:var(--text);width:100%}
+.ppt-mods{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:9px 12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;font-size:12.5px}
+.ppt-mods-lbl{font-weight:700;color:var(--muted)}
+.ppt-preview{border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:14px;display:flex;flex-direction:column;gap:12px}
+.ppt-prev-head h4{margin:4px 0 2px;font-size:15px}
+.ppt-prev-head p{margin:0;font-size:12px}
+.ppt-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;background:#e0f2fe;color:#0c5971;letter-spacing:.04em}
+.ppt-prev-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ppt-prev-card{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:10px 12px;font-size:12.5px}
+.ppt-prev-card.ok{border-left-color:#0d9488}
+.ppt-prev-card.warn{border-left-color:#d97706}
+.ppt-prev-card b{display:block;margin-bottom:6px;font-size:12.5px}
+.ppt-prev-card ul{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:4px;line-height:1.4}
+.ppt-slides-list{display:flex;flex-wrap:wrap;gap:6px}
+.ppt-slides-list span{font-size:11px;padding:4px 9px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--muted)}
 
 body.loading main{opacity:.65;transition:.2s}
 
@@ -316,7 +334,7 @@ body.loading main{opacity:.65;transition:.2s}
   #drill-tbl .tbl-wrap{max-height:46vh}
   .dlg-body dl{grid-template-columns:1fr}
   .wa-btns{width:100%;margin-left:0}.wa-btns .btn{flex:1;justify-content:center}
-  .pdf-grid,.pdf-strip{grid-template-columns:1fr}
+  .pdf-grid,.pdf-strip,.ppt-prev-grid{grid-template-columns:1fr}
   .pdf-btns{width:100%;margin-left:0}.pdf-btns .btn{flex:1;justify-content:center}
   .pdf-banner-r{text-align:left}
   .foot{padding:14px 12px 24px;font-size:11.5px}
