@@ -82,6 +82,16 @@ const Data = (() => {
     return { rows: parseCSV(rec.text), source: 'cache', at: new Date(rec.at) };
   }
 
+  async function snapshotRows(group, tabs) {
+    const snapObj = await loadSnapshot();
+    if (!snapObj || !snapObj.sheets) return null;
+    const out = tabs.map(t => {
+      const csv = snapObj.sheets[group + '.' + t];
+      return csv ? { rows: parseCSV(csv), source: 'snapshot', at: new Date(snapObj.generatedAt) } : null;
+    });
+    return out.every(Boolean) ? out : null;
+  }
+
   let snapPromise = null;
   function loadSnapshot() {
     if (window.SNAPSHOT) return Promise.resolve(window.SNAPSHOT);
@@ -701,5 +711,5 @@ const Data = (() => {
     return out;
   }
 
-  return { sheet, cached, parseCSV, parseDate, parseDayaVa, parseGangguan, parseMon, parseRekap, parseKendala, parseKwhTuaOds, parseKwhValid, parseLbkb, parseGmTarget, parseGmData, parseMasterPelanggan, parseHarGardu, parseValidasiPotensial, shortUnit, clean };
+  return { sheet, cached, snapshotRows, parseCSV, parseDate, parseDayaVa, parseGangguan, parseMon, parseRekap, parseKendala, parseKwhTuaOds, parseKwhValid, parseLbkb, parseGmTarget, parseGmData, parseMasterPelanggan, parseHarGardu, parseValidasiPotensial, shortUnit, clean };
 })();

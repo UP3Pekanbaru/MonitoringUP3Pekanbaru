@@ -287,7 +287,25 @@ class DataTable {
     $('.tbl-pager', this.el).innerHTML = pages > 1
       ? `<button data-p="${Math.max(0, p - 1)}" ${p === 0 ? 'disabled' : ''}>‹ Sebelumnya</button><span>Halaman ${p + 1} / ${pages}</span><button data-p="${Math.min(pages - 1, p + 1)}" ${p >= pages - 1 ? 'disabled' : ''}>Berikutnya ›</button>` : '';
   }
-  exportXlsx() {
+  async exportXlsx() {
+    const btn = $('[data-exp]', this.el);
+    if (!window.XLSX) {
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Menyiapkan Excel…'; }
+      try {
+        await new Promise((res, rej) => {
+          const s = document.createElement('script');
+          s.src = 'assets/vendor/xlsx.full.min.js';
+          s.onload = res;
+          s.onerror = () => rej(new Error('Gagal memuat pustaka Excel'));
+          document.head.appendChild(s);
+        });
+      } catch (e) {
+        alert(e.message || 'Pustaka Excel gagal dimuat.');
+        if (btn) { btn.disabled = false; btn.textContent = '⬇ Unduh Excel (.xlsx)'; }
+        return;
+      }
+      if (btn) { btn.disabled = false; btn.textContent = '⬇ Unduh Excel (.xlsx)'; }
+    }
     const rows = this.view();
     if (!window.XLSX) { alert('Pustaka Excel belum termuat, muat ulang halaman.'); return; }
     const STR_KEYS = new Set(['idpel', 'nomet', 'noMeter', 'serial', 'simcard', 'kddk', 'blth', 'kode', 'tahunMeter', 'noBa', 'standAwal', 'ip', 'tahun']);

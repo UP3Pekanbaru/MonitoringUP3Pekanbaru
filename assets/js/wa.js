@@ -5,19 +5,19 @@ const WaReport = {
   init() {
     const dlg = $('#wa-modal');
     if (!dlg) return;
-    $('#btn-wa').onclick = () => {
-      if (!Kwh.loaded && !Amr.loaded) return;
-      this.generate();
+    $('#btn-wa').onclick = async () => {
       dlg.showModal();
+      $('#wa-text').value = 'Memuat data laporan…';
+      const v = $('#wa-mode').value;
+      await this.ensureLoaded(v);
+      this.generate();
     };
     dlg.addEventListener('click', e => {
       if (e.target.id === 'wa-modal' || e.target.closest('[data-close]')) dlg.close();
     });
     $('#wa-mode').onchange = async () => {
       const v = $('#wa-mode').value;
-      if (v === 'kwhtua' && !KwhTua.loaded) await App.loadKwhTua();
-      if (v === 'gmkpi' && !GmKpi.loaded) await App.loadGmKpi();
-      if (v === 'hargardu' && !HarGardu.loaded) await App.loadHarGardu();
+      await this.ensureLoaded(v);
       this.generate();
     };
     $('#wa-detail-ulp').onchange = () => this.generate();
@@ -27,6 +27,17 @@ const WaReport = {
       const txt = $('#wa-text').value;
       window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener');
     };
+  },
+
+  async ensureLoaded(v) {
+    const tasks = [];
+    if ((v === 'all' || v === 'kwh') && !Kwh.loaded) tasks.push(App.loadTab('kwh', true));
+    if ((v === 'all' || v === 'amr') && !Amr.loaded) tasks.push(App.loadTab('amr', true));
+    if (v === 'lbkb' && !Lbkb.loaded) tasks.push(App.loadTab('lbkb', true));
+    if (v === 'kwhtua' && !KwhTua.loaded) tasks.push(App.loadTab('kwhtua', true));
+    if (v === 'gmkpi' && !GmKpi.loaded) tasks.push(App.loadTab('gmkpi', true));
+    if (v === 'hargardu' && !HarGardu.loaded) tasks.push(App.loadTab('hargardu', true));
+    if (tasks.length) await Promise.all(tasks);
   },
 
   kwhBlock(withUlp, withTop) {

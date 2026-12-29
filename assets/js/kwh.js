@@ -28,7 +28,8 @@ const Kwh = {
       $$('#kwh-tabs button').forEach(x => x.classList.toggle('active', x === b));
       $('#kwh-tbl-pending').hidden = this.tableTab === 'all';
       $('#kwh-tbl-all').hidden = this.tableTab !== 'all';
-      if (this.tableTab !== 'all') this.syncPendingTable();
+      if (this.tableTab === 'all') this.syncAllTable();
+      else this.syncPendingTable();
     };
     $('#kwh-rekap-tabs').onclick = e => {
       const b = e.target.closest('button[data-m]'); if (!b) return;
@@ -48,6 +49,12 @@ const Kwh = {
     const view = this.tableTab === 'kwh' ? pend.filter(r => /KWH/.test(r.kelompok))
       : this.tableTab === 'mcb' ? pend.filter(r => /MCB/.test(r.kelompok)) : pend;
     this.tblPending.set(view);
+  },
+
+  syncAllTable() {
+    if (!this._allDirty) return;
+    this._allDirty = false;
+    this.tblAll.set((this._allRows || []).slice().sort((a, b) => (b.date ? +b.date : 0) - (a.date ? +a.date : 0)));
   },
 
   columns(pending) {
@@ -233,8 +240,10 @@ const Kwh = {
     this.charts(rows, pend);
 
     const pendAll = this.filtered(true).filter(r => !r.done);
-    this.syncPendingTable();
-    this.tblAll.set(rows.slice().sort((a, b) => (b.date ? +b.date : 0) - (a.date ? +a.date : 0)));
+    this._allRows = rows;
+    this._allDirty = true;
+    if (this.tableTab === 'all') this.syncAllTable();
+    else this.syncPendingTable();
     $('#kwh-pending-n').textContent = fmt(pendAll.length);
     $('#kwh-pending-kwh-n').textContent = fmt(pendAll.filter(r => /KWH/.test(r.kelompok)).length);
     $('#kwh-pending-mcb-n').textContent = fmt(pendAll.filter(r => /MCB/.test(r.kelompok)).length);
