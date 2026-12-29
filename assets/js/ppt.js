@@ -398,18 +398,18 @@ const PptReport = {
       const k = m.kwh;
       const topPend = [...k.byUlp].sort((a, b) => b.pend - a.pend)[0];
       const topO7 = [...k.byUlp].sort((a, b) => b.over7 - a.over7)[0];
-      const ulpTxt = isAll && topPend?.pend ? ` Tunggakan tertinggi berada di ${Data.shortUnit(topPend.unit)} (${fmt(topPend.pend)} laporan${topO7?.over7 ? `, dengan ${fmt(topO7.over7)} kasus >7 hr di ${Data.shortUnit(topO7.unit)}` : ''}).` : '';
+      const ulpTxt = isAll && topPend?.pend ? ` Tunggakan tertinggi berada di ${Data.shortUnit(topPend.unit)} (${fmt(topPend.pend)} laporan${topO7?.over7 ? `, dengan ${fmt(topO7.over7)} kasus >7 hari di ${Data.shortUnit(topO7.unit)}` : ''}).` : '';
       const insight = execTone
         ? `Dari total ${fmt(k.total)} laporan gangguan (${data.periodLabel}), tingkat penyelesaian telah mencapai ${fmt1(k.pctDone)}% (${fmt(k.done)} selesai), menyisakan ${fmt(k.pend)} laporan belum diganti (kWh ${fmt(k.kwhPend)}, MCB/MCCB ${fmt(k.mcbPend)}) dengan ${fmt(k.over7)} kasus melewati SLA 7 hari (terlama ${fmt(k.oldest)} hari).${ulpTxt}`
-        : `Total ${fmt(k.total)} laporan; ${fmt(k.done)} (${fmt1(k.pctDone)}%) selesai, sisa ${fmt(k.pend)} belum diganti (${fmt(k.over7)} >7 hr).`;
-      const matTxt = `Kebutuhan material kWh belum ganti tercatat ${fmt(k.needSum)} unit (1P: ${fmt(k.n1)}, 3P 5/80A: ${fmt(k.n38)}, 3P 5/10A: ${fmt(k.n31)}${k.nUnk ? `, daya belum terpetakan: ${fmt(k.nUnk)}` : ''}).`;
+        : `Total ${fmt(k.total)} laporan; ${fmt(k.done)} (${fmt1(k.pctDone)}%) selesai, sisa ${fmt(k.pend)} belum diganti (${fmt(k.over7)} kasus >7 hari).`;
+      const matTxt = `Kebutuhan material kWh belum terganti tercatat ${fmt(k.needSum)} unit (1 Fasa: ${fmt(k.n1)}, 3P 5/80A: ${fmt(k.n38)}, 3P 5/10A: ${fmt(k.n31)}${k.nUnk ? `, daya belum terpetakan: ${fmt(k.nUnk)}` : ''}).`;
       const dummyTxt = k.dummySisa < 0
         ? `Stok meter dummy defisit ${fmt(Math.abs(k.dummySisa))} unit (${fmt(k.dummyPasang)} terpasang dari stok ${fmt(k.dummyStok)}) sehingga perlu relokasi/penambahan segera.`
         : `Saldo stok meter dummy tersisa ${fmt(k.dummySisa)} dari ${fmt(k.dummyStok)} unit (${fmt(k.dummyPasang)} sedang terpasang).`;
       const action = `${matTxt} ${dummyTxt} Prioritaskan normalisasi pelanggan sambung langsung (${fmt(k.sambung)} kasus) dan penyelesaian tunggakan >7 hari.`;
       nar.perMod.kwh = { insight, action };
       nar.execHighlights.push(`kWh & MCB Gangguan: ${fmt1(k.pctDone)}% terselesaikan (${fmt(k.done)} dari ${fmt(k.total)} laporan), menyisakan ${fmt(k.pend)} tunggakan aktif.`);
-      if (k.over7 > 0) nar.execActions.push(`Tuntaskan ${fmt(k.over7)} gangguan kWh/MCB >7 hari & siapkan ${fmt(k.needSum)} unit material kWh (${fmt(k.n1)} 1P, ${fmt(k.n38 + k.n31)} 3P).`);
+      if (k.over7 > 0) nar.execActions.push(`Tuntaskan ${fmt(k.over7)} gangguan kWh/MCB >7 hari & siapkan ${fmt(k.needSum)} unit material kWh (${fmt(k.n1)} unit 1 Fasa, ${fmt(k.n38 + k.n31)} unit 3 Fasa).`);
     }
 
     // AMRisasi
@@ -420,10 +420,10 @@ const PptReport = {
       const topM = a.topMerk[0];
       const topP = a.topPerb[0];
       const insight = execTone
-        ? `Realisasi pekerjaan AMRisasi tercatat sebanyak ${fmt(a.total)} pekerjaan, terdiri atas ${fmt(a.am)} pemasangan AMR baru (${fmt1(a.pctAm)}%) dan ${fmt(a.pm)} pemeliharaan.${isAll && topUlp?.total ? ` Kontribusi tertinggi berasal dari ${Data.shortUnit(topUlp.unit)} (${fmt(topUlp.total)} pekerjaan).` : ''}${topM ? ` Populasi merk meter terbanyak adalah ${topM[0]} (${fmt(topM[1])} unit).` : ''}`
-        : `Total ${fmt(a.total)} pekerjaan AMR (${fmt(a.am)} baru, ${fmt(a.pm)} har); ${fmt(a.kend)} kendala meter.`;
+        ? `Realisasi pekerjaan AMRisasi tercatat sebanyak ${fmt(a.total)} pekerjaan, terdiri atas ${fmt(a.am)} pemasangan AMR baru (${fmt1(a.pctAm)}%) dan ${fmt(a.pm)} pemeliharaan.${isAll && topUlp?.total ? ` Kontribusi tertinggi berasal dari ${Data.shortUnit(topUlp.unit)} (${fmt(topUlp.total)} pekerjaan).` : ''}${topM ? ` Populasi merek meter terbanyak adalah ${topM[0]} (${fmt(topM[1])} unit).` : ''}`
+        : `Total ${fmt(a.total)} pekerjaan AMR (${fmt(a.am)} baru, ${fmt(a.pm)} pemeliharaan); ${fmt(a.kend)} kendala meter.`;
       const action = a.kend
-        ? `Terdapat ${fmt(a.kend)} kendala meter yang memerlukan kunjungan ulang, didominasi oleh "${topK ? topK[0] : 'Lainnya'}" (${topK ? fmt(topK[1]) : 0} kasus). Tindakan pemeliharaan terbanyak adalah ${topP ? `${topP[0]} (${fmt(topP[1])}×)` : '-'}; disarankan penjadwalan tim HAR AMR khusus beserta kelengkapan modem/SIM pengganti.`
+        ? `Terdapat ${fmt(a.kend)} kendala meter yang memerlukan kunjungan ulang, didominasi oleh "${topK ? topK[0] : 'Lainnya'}" (${topK ? fmt(topK[1]) : 0} kasus). Tindakan pemeliharaan terbanyak adalah ${topP ? `${topP[0]} (${fmt(topP[1])}×)` : '-'}; disarankan penjadwalan tim Pemeliharaan (HAR) AMR khusus beserta kelengkapan modem/SIM pengganti.`
         : `Seluruh pekerjaan AMR berjalan lancar tanpa tunggakan kendala meter; pertahankan kualitas komisioning di lapangan.`;
       nar.perMod.amr = { insight, action };
       nar.execHighlights.push(`AMRisasi & Pemeliharaan: ${fmt(a.total)} pekerjaan tuntas (${fmt(a.am)} AMR baru & ${fmt(a.pm)} pemeliharaan) dengan ${fmt(a.kend)} catatan kendala meter.`);
@@ -438,10 +438,10 @@ const PptReport = {
       const insight = execTone
         ? `Dari target ${fmt(kt.odsTarget)} meter tua ODS, telah terealisasi ${fmt(kt.odsDoneAll)} meter (${fmt1(kt.pctOds)}%) dengan sisa ${fmt(kt.odsSisa)} meter — mencakup ${fmt(kt.over30Sisa)} meter berusia >30 tahun.${isAll && topUlp ? ` Progres tertinggi di ${Data.shortUnit(topUlp.unit)} (${fmt1(topUlp.pct)}%)` : ''}${isAll && lowUlp && lowUlp.unit !== topUlp?.unit ? ` dan terendah di ${Data.shortUnit(lowUlp.unit)} (${fmt1(lowUlp.pct)}%).` : '.'}`
         : `Realisasi ODS ${fmt(kt.odsDoneAll)}/${fmt(kt.odsTarget)} (${fmt1(kt.pctOds)}%), sisa ${fmt(kt.odsSisa)}; kWh Valid ${fmt(kt.valDone)}/${fmt(kt.valTarget)} (${fmt1(kt.pctVal)}%).`;
-      const action = `Sementara untuk kWh Valid (tahun meter tidak valid), baru terselesaikan ${fmt(kt.valDone)} dari ${fmt(kt.valTarget)} meter (${fmt1(kt.pctVal)}%). Prioritaskan penggantian ${fmt(kt.over26Sisa)} meter rentang usia 26–30 th & >30 th untuk menekan risiko kWh error/macet dan akurasi aset APP.`;
+      const action = `Sementara untuk kWh Valid (tahun meter tidak valid), baru terselesaikan ${fmt(kt.valDone)} dari ${fmt(kt.valTarget)} meter (${fmt1(kt.pctVal)}%). Prioritaskan penggantian ${fmt(kt.over26Sisa)} meter rentang usia 26–30 tahun & >30 tahun untuk menekan risiko kWh error/macet serta menjaga akurasi aset APP.`;
       nar.perMod.kwhtua = { insight, action };
       nar.execHighlights.push(`Peremajaan kWh Tua: Realisasi ODS mencapai ${fmt1(kt.pctOds)}% (${fmt(kt.odsDoneAll)}/${fmt(kt.odsTarget)}) dan kWh Valid ${fmt1(kt.pctVal)}% (${fmt(kt.valDone)}/${fmt(kt.valTarget)}).`);
-      if (kt.over30Sisa > 0 || kt.pctOds < 50) nar.execActions.push(`Akselerasi penggantian kWh Tua ODS (khususnya ${fmt(kt.over30Sisa)} meter usia >30 th) serta percepat verifikasi ${fmt(kt.valSisa)} kWh Valid.`);
+      if (kt.over30Sisa > 0 || kt.pctOds < 50) nar.execActions.push(`Akselerasi penggantian kWh Tua ODS (khususnya ${fmt(kt.over30Sisa)} meter usia >30 tahun) serta percepat verifikasi ${fmt(kt.valSisa)} kWh Valid.`);
     }
 
     // LBKB
@@ -452,10 +452,12 @@ const PptReport = {
       const insight = execTone
         ? `Tercatat ${fmt(lb.total)} kasus Kelainan Baca Meter (LBKB) pada ${fmt(lb.uniqPel)} pelanggan unik (s.d. ${lb.lastBlth}), dengan ${fmt(lb.sudah)} kasus (${fmt1(lb.pctSudah)}%) telah diganti/diselesaikan dan ${fmt(lb.belum)} belum selesai. Penyebab utama adalah "${topS ? topS[0] : '-'}" (${topS ? fmt(topS[1]) : 0} kasus).`
         : `Total ${fmt(lb.total)} kasus LBKB; ${fmt1(lb.pctSudah)}% selesai, ${fmt(lb.rep2)} IDPEL berulang ≥2× (${fmt(lb.rep3)} ≥3×).`;
-      const action = `Perlu perhatian khusus terhadap ${fmt(lb.rep2)} IDPEL berulang ≥2× (${fmt(lb.rep3)} di antaranya ≥3×)${isAll && topRep?.rep2 ? `, tertinggi di ${Data.shortUnit(topRep.unit)} (${fmt(topRep.rep2)} IDPEL)` : ''}. Eksekusi penggantian fisik meter macet/buram berulang untuk mencegah taksasi rekening berkelanjutan.`;
+      const action = lb.rep2
+        ? `Perlu perhatian khusus terhadap ${fmt(lb.rep2)} IDPEL berulang ≥2× (${fmt(lb.rep3)} di antaranya ≥3×)${isAll && topRep?.rep2 ? `, tertinggi di ${Data.shortUnit(topRep.unit)} (${fmt(topRep.rep2)} IDPEL)` : ''}. Eksekusi penggantian fisik meter macet/buram berulang untuk mencegah taksasi rekening berkelanjutan.`
+        : `Tidak terdapat IDPEL berulang ≥2× pada periode ini; pertahankan pengawasan akurasi pembacaan meter dan tindak lanjut kasus belum selesai (${fmt(lb.belum)} kasus).`;
       nar.perMod.lbkb = { insight, action };
       nar.execHighlights.push(`Pengendalian LBKB: ${fmt1(lb.pctSudah)}% dari ${fmt(lb.total)} kasus tertangani, dengan ${fmt(lb.rep2)} IDPEL tercatat berulang ≥2 kali.`);
-      if (lb.rep2 > 0) nar.execActions.push(`Tertibkan ${fmt(lb.rep2)} pelanggan LBKB berulang ≥2× (dominan: ${topS ? topS[0] : '-'}) agar tidak berulang pada periode BLTH berikutnya.`);
+      if (lb.rep2 > 0) nar.execActions.push(`Tertibkan ${fmt(lb.rep2)} pelanggan LBKB berulang ≥2× (dominan: ${topS ? topS[0] : '-'}) agar kelainan tidak terulang pada periode BLTH berikutnya.`);
     }
 
     // Ganti Meter KPI
@@ -466,12 +468,12 @@ const PptReport = {
       const topS = gm.topSebab[0];
       const insight = execTone
         ? `Realisasi peremajaan Ganti Meter KPI (berdasarkan tanggal peremajaan) mencapai ${fmt(gm.real)} meter atau ${fmt1(gm.pctCapai)}% terhadap target kumulatif s.d. ${gm.maxMoLabel} (${fmt(gm.tgSd)} meter) dan ${fmt1(gm.pctThn)}% dari target tahunan (${fmt(gm.tgThn)}). Layanan terdiri dari ${fmt(gm.pasca)} Pascabayar dan ${fmt(gm.pra)} Prabayar dengan rata-rata usia meter lama ${fmt1(gm.avgAge)} tahun.`
-        : `Realisasi ${fmt(gm.real)} / ${fmt(gm.tgSd)} target s.d. ${gm.maxMoLabel} (${fmt1(gm.pctCapai)}%), rata-rata usia ${fmt1(gm.avgAge)} th.`;
+        : `Realisasi ${fmt(gm.real)} / ${fmt(gm.tgSd)} target s.d. ${gm.maxMoLabel} (${fmt1(gm.pctCapai)}%), rata-rata usia meter ${fmt1(gm.avgAge)} tahun.`;
       const rem = Math.max(0, gm.tgSd - gm.real);
-      const action = `${topS ? `Sebab penggantian dominan adalah "${topS[0]}" (${fmt(topS[1])} meter). ` : ''}${isAll && topU ? `Capaian terbaik di ${Data.shortUnit(topU.unit)} (${fmt1(topU.pct)}%). ` : ''}${rem > 0 ? `Masih terdapat selisih ${fmt(rem)} meter dari target kumulatif${isAll && gapU ? ` (gap terbesar di ${Data.shortUnit(gapU.unit)}: ${fmt(gapU.gap)} meter)` : ''}; dorong sinkronisasi entri PDL peremajaan dan realisasi WO lapangan.` : 'Target kumulatif KPI telah tercapai (>100%); pertahankan akselerasi menuju target tahunan penuh.'}`;
+      const action = `${topS ? `Sebab penggantian dominan adalah "${topS[0]}" (${fmt(topS[1])} meter). ` : ''}${isAll && topU ? `Capaian terbaik di ${Data.shortUnit(topU.unit)} (${fmt1(topU.pct)}%). ` : ''}${rem > 0 ? `Masih terdapat selisih ${fmt(rem)} meter dari target kumulatif${isAll && gapU ? ` (selisih terbesar di ${Data.shortUnit(gapU.unit)}: ${fmt(gapU.gap)} meter)` : ''}; dorong sinkronisasi entri PDL peremajaan dan realisasi WO lapangan.` : 'Target kumulatif KPI telah tercapai (>100%); pertahankan akselerasi menuju target tahunan penuh.'}`;
       nar.perMod.gmkpi = { insight, action };
       nar.execHighlights.push(`Ganti Meter KPI: Tercapai ${fmt1(gm.pctCapai)}% (${fmt(gm.real)} dari ${fmt(gm.tgSd)} target s.d. ${gm.maxMoLabel}; ${fmt1(gm.pctThn)}% target setahun).`);
-      if (gm.pctCapai < 95) nar.execActions.push(`Kejar kekurangan ${fmt(rem)} penggantian meter KPI s.d. ${gm.maxMoLabel}${isAll && gapU ? `, terutama di ${Data.shortUnit(gapU.unit)}` : ''}.`);
+      if (gm.pctCapai < 95) nar.execActions.push(`Akselerasi pemenuhan kekurangan ${fmt(rem)} penggantian meter KPI s.d. ${gm.maxMoLabel}${isAll && gapU ? `, terutama di ${Data.shortUnit(gapU.unit)}` : ''}.`);
     }
 
     // HarGardu & Validasi
@@ -480,11 +482,11 @@ const PptReport = {
       const worstVal = [...hg.byUlp].filter(x => x.valBel > 0).sort((x, y) => y.valBel - x.valBel)[0];
       const insight = execTone
         ? `Dari total ${fmt(hg.master)} pelanggan potensial pada Master Pelanggan, cakupan HarGardu mencapai ${fmt1(hg.pctHg)}% (${fmt(hg.sudahHg)} pelanggan · ${fmt(hg.hgReal)} realisasi) dan Validasi Potensial mencapai ${fmt1(hg.pctVal)}% (${fmt(hg.sudahVal)} pelanggan · ${fmt(hg.valReal)} realisasi). Data koordinat GPS sudah terpetakan pada ${fmt(hg.geo)} titik.`
-        : `Master ${fmt(hg.master)} plg: HarGardu ${fmt1(hg.pctHg)}% (belum ${fmt(hg.belumHg)}), Validasi ${fmt1(hg.pctVal)}% (belum ${fmt(hg.belumVal)}), anomali ${fmt(hg.anom)}.`;
-      const action = `Masih terdapat ${fmt(hg.belumHg)} pelanggan belum pernah HarGardu dan ${fmt(hg.belumVal)} pelanggan belum Validasi Potensial${isAll && worstVal ? ` (terbanyak di ${Data.shortUnit(worstVal.unit)}: ${fmt(worstVal.valBel)} plg)` : ''}. Ditemukan ${fmt(hg.anom)} temuan/anomali validasi yang wajib ditindaklanjuti untuk pengamanan pendapatan (P2TL & HAR gardu).`;
+        : `Master ${fmt(hg.master)} pelanggan: HarGardu ${fmt1(hg.pctHg)}% (belum ${fmt(hg.belumHg)}), Validasi ${fmt1(hg.pctVal)}% (belum ${fmt(hg.belumVal)}), anomali ${fmt(hg.anom)}.`;
+      const action = `Masih terdapat ${fmt(hg.belumHg)} pelanggan belum pernah HarGardu dan ${fmt(hg.belumVal)} pelanggan belum Validasi Potensial${isAll && worstVal ? ` (terbanyak di ${Data.shortUnit(worstVal.unit)}: ${fmt(worstVal.valBel)} pelanggan)` : ''}. Ditemukan ${fmt(hg.anom)} temuan/anomali validasi yang wajib ditindaklanjuti untuk pengamanan pendapatan (P2TL & HAR gardu).`;
       nar.perMod.hargardu = { insight, action };
       nar.execHighlights.push(`HarGardu & Validasi: Cakupan HarGardu ${fmt1(hg.pctHg)}% & Validasi ${fmt1(hg.pctVal)}% dari ${fmt(hg.master)} pelanggan potensial (${fmt(hg.geo)} titik GPS).`);
-      if (hg.belumVal > 0 || hg.anom > 0) nar.execActions.push(`Tuntaskan ${fmt(hg.belumVal)} pelanggan belum validasi & tindaklanjuti ${fmt(hg.anom)} temuan/anomali validasi potensial.`);
+      if (hg.belumVal > 0 || hg.anom > 0) nar.execActions.push(`Tuntaskan ${fmt(hg.belumVal)} pelanggan belum validasi & tindak lanjuti ${fmt(hg.anom)} temuan/anomali validasi potensial.`);
     }
 
     if (this.state.note.trim()) {
@@ -509,17 +511,17 @@ const PptReport = {
       hargardu: 'HarGardu & Validasi Potensial'
     };
     const slidePlan = [
-      'Slide 1 · Cover Resmi (PLN x Danantara Indonesia)',
+      'Slide 1 · Halaman Sampul Resmi (PLN × Danantara)',
       'Slide 2 · Ringkasan Eksekutif & Narasi Terpadu',
       ...activeMods.filter(k => data.modules[k]).map((k, i) => `Slide ${i + 3} · ${modTitles[k]} (Grafik + Narasi)`),
-      ...(activeMods.length ? [`Slide ${activeMods.filter(k => data.modules[k]).length + 3} · Matriks Performa 8 ULP & Action Plan`] : []),
+      ...(activeMods.length ? [`Slide ${activeMods.filter(k => data.modules[k]).length + 3} · Matriks Kinerja ULP & Rencana Aksi`] : []),
       `Slide ${(activeMods.filter(k => data.modules[k]).length || 0) + (activeMods.length ? 4 : 3)} · Penutup (Terima Kasih)`
     ];
 
     box.innerHTML = `
       <div class="ppt-prev-head">
         <div>
-          <span class="ppt-badge">FORMAT 16:9 · PLN x DANANTARA</span>
+          <span class="ppt-badge">FORMAT 16:9 · PLN × DANANTARA</span>
           <h4>${esc(this.state.title || 'LAPORAN PROGRES PEKERJAAN MONITORING TERPADU')}</h4>
           <p class="muted">${esc(data.unitLabel)} · ${esc(data.periodLabel)} · Total ${slidePlan.length} slide siap ekspor (.pptx)</p>
         </div>
@@ -735,7 +737,8 @@ const PptReport = {
 
     const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
     const now = new Date();
-    const dateLine = `${days[now.getDay()]}, ${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()}  ·  Periode ${data.periodLabel}`;
+    const periodTxt = data.year ? `Periode ${data.periodLabel}` : 'Seluruh Periode';
+    const dateLine = `${days[now.getDay()]}, ${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()}  ·  ${periodTxt}`;
     s.addText(`${dateLine}\nPT PLN (Persero)`, {
       x: 0.56, y: 3.45, w: 6.8, h: 0.72,
       fontFace: 'Calibri', fontSize: 14, bold: true, color: '275E6D', margin: 0, lineSpacingMultiple: 1.25
@@ -748,12 +751,12 @@ const PptReport = {
 
     const m = data.modules;
     const snapCards = [
-      m.kwh && { t: 'kWh & MCB Gangguan', v: `${fmt1(m.kwh.pctDone)}%`, sub: `${fmt(m.kwh.done)} selesai · ${fmt(m.kwh.pend)} blm (${fmt(m.kwh.over7)} >7hr)`, c: m.kwh.over7 ? this.PLN.red : this.PLN.green },
-      m.amr && { t: 'AMRisasi & HAR', v: fmt(m.amr.total), sub: `${fmt(m.amr.am)} AMR baru · ${fmt(m.amr.kend)} kendala meter`, c: this.PLN.sky },
+      m.kwh && { t: 'kWh & MCB Gangguan', v: `${fmt1(m.kwh.pctDone)}%`, sub: `${fmt(m.kwh.done)} selesai · ${fmt(m.kwh.pend)} belum (${fmt(m.kwh.over7)} >7 hr)`, c: m.kwh.over7 ? this.PLN.red : this.PLN.green },
+      m.amr && { t: 'AMRisasi & Pemeliharaan', v: fmt(m.amr.total), sub: `${fmt(m.amr.am)} AMR baru · ${fmt(m.amr.kend)} kendala meter`, c: this.PLN.sky },
       m.kwhtua && { t: 'kWh Tua (ODS)', v: `${fmt1(m.kwhtua.pctOds)}%`, sub: `${fmt(m.kwhtua.odsDoneAll)}/${fmt(m.kwhtua.odsTarget)} ODS · Valid ${fmt1(m.kwhtua.pctVal)}%`, c: this.PLN.violet },
       m.lbkb && { t: 'Kelainan Baca (LBKB)', v: fmt(m.lbkb.total), sub: `${fmt1(m.lbkb.pctSudah)}% selesai · ${fmt(m.lbkb.rep2)} IDPEL ≥2×`, c: this.PLN.blue },
       m.gmkpi && { t: 'Ganti Meter KPI', v: `${fmt1(m.gmkpi.pctCapai)}%`, sub: `${fmt(m.gmkpi.real)}/${fmt(m.gmkpi.tgSd)} target s.d. ${m.gmkpi.maxMoLabel}`, c: m.gmkpi.pctCapai >= 95 ? this.PLN.green : this.PLN.amber },
-      m.hargardu && { t: 'HarGardu & Validasi', v: `${fmt1(m.hargardu.pctVal)}%`, sub: `Val ${fmt(m.hargardu.sudahVal)}/${fmt(m.hargardu.master)} · HG ${fmt1(m.hargardu.pctHg)}% · ${fmt(m.hargardu.anom)} anomali`, c: this.PLN.teal }
+      m.hargardu && { t: 'HarGardu & Validasi', v: `${fmt1(m.hargardu.pctVal)}%`, sub: `Validasi ${fmt(m.hargardu.sudahVal)}/${fmt(m.hargardu.master)} · HarGardu ${fmt1(m.hargardu.pctHg)}% · ${fmt(m.hargardu.anom)} anomali`, c: this.PLN.teal }
     ].filter(Boolean);
 
     const cols = Math.min(3, Math.max(1, snapCards.length));
@@ -772,7 +775,7 @@ const PptReport = {
     const narH = 6.46 - narY;
     // Kartu Narasi Kiri (Highlights)
     s.addShape(pres.ShapeType.roundRect, { x: 0.72, y: narY, w: 5.84, h: narH, rectRadius: 0.06, fill: { color: this.PLN.bgTeal }, line: { color: '99F6E4', width: 1 } });
-    s.addText('CAPAIAN UTAMA KINERJA (HIGHLIGHTS)', { x: 0.90, y: narY + 0.12, w: 5.48, h: 0.26, fontFace: 'Calibri', fontSize: 10.5, bold: true, color: this.PLN.deepTeal, margin: 0 });
+    s.addText('CAPAIAN UTAMA KINERJA', { x: 0.90, y: narY + 0.12, w: 5.48, h: 0.26, fontFace: 'Calibri', fontSize: 10.5, bold: true, color: this.PLN.deepTeal, margin: 0 });
     const hlRuns = (nar.execHighlights.length ? nar.execHighlights : ['Data belum tersedia']).map(t => ({ text: t, options: { bullet: true, breakLine: true } }));
     s.addText(hlRuns, { x: 0.90, y: narY + 0.42, w: 5.48, h: narH - 0.52, fontFace: 'Calibri', fontSize: 9.8, color: this.PLN.navy, valign: 'top', lineSpacingMultiple: 1.15 });
 
@@ -811,7 +814,7 @@ const PptReport = {
     });
 
     this.addNarrativeBox(pres, s, { x: 7.20, y: 2.50, w: 5.41, h: 3.94 }, nar.perMod.kwh.insight, nar.perMod.kwh.action, [
-      `1 Phasa: ${fmt(k.n1)}`, `3P 5/80A: ${fmt(k.n38)}`, `3P 5/10A: ${fmt(k.n31)}`, `Sambung Langsung: ${fmt(k.sambung)}`
+      `1 Fasa: ${fmt(k.n1)}`, `3P 5/80A: ${fmt(k.n38)}`, `3P 5/10A: ${fmt(k.n31)}`, `Sambung Langsung: ${fmt(k.sambung)}`
     ], this.PLN.teal);
   },
 
@@ -840,7 +843,7 @@ const PptReport = {
       colors: [this.PLN.sky, this.PLN.amber]
     });
 
-    const merkTxt = a.topMerk.length ? `Merk terbanyak: ${a.topMerk.map(x => `${x[0]} (${fmt(x[1])})`).slice(0, 2).join(', ')}` : 'Merk meter lengkap';
+    const merkTxt = a.topMerk.length ? `Merek terbanyak: ${a.topMerk.map(x => `${x[0]} (${fmt(x[1])})`).slice(0, 2).join(', ')}` : 'Merek meter lengkap';
     this.addNarrativeBox(pres, s, { x: 7.20, y: 2.50, w: 5.41, h: 3.94 }, nar.perMod.amr.insight, nar.perMod.amr.action, [
       merkTxt, `Kunjungan ulang kendala: ${fmt(a.kend)}`
     ], this.PLN.sky);
@@ -853,7 +856,7 @@ const PptReport = {
 
     this.addKpiCards(pres, s, [
       { label: 'Target kWh Tua ODS', val: fmt(kt.odsTarget), sub: `Realisasi: ${fmt(kt.odsDoneAll)} (${fmt1(kt.pctOds)}%)`, color: this.PLN.violet },
-      { label: 'Sisa Target ODS', val: fmt(kt.odsSisa), sub: `Usia >30 th tersisa: ${fmt(kt.over30Sisa)}`, color: kt.odsSisa ? this.PLN.amber : this.PLN.green },
+      { label: 'Sisa Target ODS', val: fmt(kt.odsSisa), sub: `Usia >30 tahun tersisa: ${fmt(kt.over30Sisa)}`, color: kt.odsSisa ? this.PLN.amber : this.PLN.green },
       { label: 'Target kWh Valid', val: fmt(kt.valTarget), sub: `Selesai: ${fmt(kt.valDone)} (${fmt1(kt.pctVal)}%)`, color: this.PLN.blue },
       { label: 'Sisa kWh Valid', val: fmt(kt.valSisa), sub: 'Status tahun meter tidak valid', color: kt.valSisa ? this.PLN.red : this.PLN.green }
     ]);
@@ -874,7 +877,7 @@ const PptReport = {
     });
 
     this.addNarrativeBox(pres, s, { x: 7.20, y: 2.50, w: 5.41, h: 3.94 }, nar.perMod.kwhtua.insight, nar.perMod.kwhtua.action, [
-      `Usia 26–30 & >30 th sisa: ${fmt(kt.over26Sisa)}`, `kWh Valid selesai: ${fmt(kt.valDone)}`
+      `Sisa usia 26–30 & >30 tahun: ${fmt(kt.over26Sisa)}`, `kWh Valid selesai: ${fmt(kt.valDone)}`
     ], this.PLN.violet);
   },
 
@@ -885,8 +888,8 @@ const PptReport = {
 
     this.addKpiCards(pres, s, [
       { label: 'Total Kasus LBKB', val: fmt(lb.total), sub: `${fmt(lb.uniqPel)} pelanggan unik`, color: this.PLN.blue },
-      { label: 'Sudah Diganti / Verif', val: fmt(lb.sudah), sub: `${fmt1(lb.pctSudah)}% tertangani`, color: this.PLN.green },
-      { label: 'Belum Ditindaklanjuti', val: fmt(lb.belum), sub: 'Menunggu verifikasi/ganti', color: lb.belum ? this.PLN.amber : this.PLN.green },
+      { label: 'Sudah Diganti / Verifikasi', val: fmt(lb.sudah), sub: `${fmt1(lb.pctSudah)}% tertangani`, color: this.PLN.green },
+      { label: 'Belum Ditindaklanjuti', val: fmt(lb.belum), sub: 'Menunggu verifikasi / penggantian', color: lb.belum ? this.PLN.amber : this.PLN.green },
       { label: 'IDPEL Berulang ≥2×', val: fmt(lb.rep2), sub: `${fmt(lb.rep3)} pelanggan berulang ≥3×`, color: lb.rep2 ? this.PLN.red : this.PLN.green }
     ]);
 
@@ -917,7 +920,7 @@ const PptReport = {
 
     this.addKpiCards(pres, s, [
       { label: `Target s.d. ${gm.maxMoLabel}`, val: fmt(gm.tgSd), sub: `Target 1 tahun: ${fmt(gm.tgThn)}`, color: this.PLN.blue },
-      { label: 'Realisasi (tglremaja)', val: fmt(gm.real), sub: `Capaian setahun: ${fmt1(gm.pctThn)}%`, color: this.PLN.teal },
+      { label: 'Realisasi (Tgl. Peremajaan)', val: fmt(gm.real), sub: `Capaian setahun: ${fmt1(gm.pctThn)}%`, color: this.PLN.teal },
       { label: `% Capaian s.d. ${gm.maxMoLabel}`, val: `${fmt1(gm.pctCapai)}%`, sub: gm.pctCapai >= 95 ? 'Sesuai / melampaui target' : `Sisa target: ${fmt(Math.max(0, gm.tgSd - gm.real))}`, color: gm.pctCapai >= 95 ? this.PLN.green : gm.pctCapai >= 75 ? this.PLN.amber : this.PLN.red },
       { label: 'Rata-rata Usia Meter', val: `${fmt1(gm.avgAge)} th`, sub: `Pasca ${fmt(gm.pasca)} · Pra ${fmt(gm.pra)}`, color: this.PLN.violet }
     ]);
@@ -937,7 +940,7 @@ const PptReport = {
 
     const topS = gm.topSebab[0];
     this.addNarrativeBox(pres, s, { x: 7.20, y: 2.50, w: 5.41, h: 3.94 }, nar.perMod.gmkpi.insight, nar.perMod.gmkpi.action, [
-      `Usia >15 th: ${fmt(gm.over15)} meter`, `Sebab utama: ${topS ? topS[0] : '-'}`
+      `Usia >15 tahun: ${fmt(gm.over15)} meter`, `Sebab utama: ${topS ? topS[0] : '-'}`
     ], this.PLN.green);
   },
 
@@ -948,14 +951,14 @@ const PptReport = {
 
     this.addKpiCards(pres, s, [
       { label: 'Master Pelanggan', val: fmt(hg.master), sub: `Titik GPS terpetakan: ${fmt(hg.geo)}`, color: this.PLN.blue },
-      { label: 'Cakupan HarGardu', val: `${fmt1(hg.pctHg)}%`, sub: `${fmt(hg.sudahHg)} sudah · ${fmt(hg.belumHg)} blm pernah`, color: hg.pctHg >= 80 ? this.PLN.green : this.PLN.amber },
-      { label: 'Cakupan Validasi', val: `${fmt1(hg.pctVal)}%`, sub: `${fmt(hg.sudahVal)} sudah · ${fmt(hg.belumVal)} blm validasi`, color: hg.pctVal >= 80 ? this.PLN.teal : this.PLN.red },
+      { label: 'Cakupan HarGardu', val: `${fmt1(hg.pctHg)}%`, sub: `${fmt(hg.sudahHg)} sudah · ${fmt(hg.belumHg)} belum pernah`, color: hg.pctHg >= 80 ? this.PLN.green : this.PLN.amber },
+      { label: 'Cakupan Validasi', val: `${fmt1(hg.pctVal)}%`, sub: `${fmt(hg.sudahVal)} sudah · ${fmt(hg.belumVal)} belum validasi`, color: hg.pctVal >= 80 ? this.PLN.teal : this.PLN.red },
       { label: 'Temuan / Anomali', val: fmt(hg.anom), sub: `Normal: ${fmt(hg.normal)} dari ${fmt(hg.valReal)} validasi`, color: hg.anom ? this.PLN.red : this.PLN.green }
     ]);
 
     const useSummaryBars = Boolean(data.unit);
     const chartSeries = useSummaryBars
-      ? [{ name: 'Pelanggan Master', labels: ['Sudah HarGardu', 'Blm HarGardu', 'Sudah Validasi', 'Blm Validasi'], values: [hg.sudahHg, hg.belumHg, hg.sudahVal, hg.belumVal] }]
+      ? [{ name: 'Pelanggan Master', labels: ['Sudah HarGardu', 'Belum HarGardu', 'Sudah Validasi', 'Belum Validasi'], values: [hg.sudahHg, hg.belumHg, hg.sudahVal, hg.belumVal] }]
       : [
           { name: 'Cakupan HarGardu (%)', labels: hg.byUlp.map(x => x.label), values: hg.byUlp.map(x => Number(x.pctHg.toFixed(1))) },
           { name: 'Cakupan Validasi (%)', labels: hg.byUlp.map(x => x.label), values: hg.byUlp.map(x => Number(x.pctVal.toFixed(1))) }
@@ -967,7 +970,7 @@ const PptReport = {
     });
 
     this.addNarrativeBox(pres, s, { x: 7.20, y: 2.50, w: 5.41, h: 3.94 }, nar.perMod.hargardu.insight, nar.perMod.hargardu.action, [
-      `Realisasi HG: ${fmt(hg.hgReal)}×`, `Realisasi Validasi: ${fmt(hg.valReal)}×`, `GPS: ${fmt(hg.geo)} titik`
+      `Realisasi HarGardu: ${fmt(hg.hgReal)}×`, `Realisasi Validasi: ${fmt(hg.valReal)}×`, `GPS: ${fmt(hg.geo)} titik`
     ], this.PLN.red);
   },
 
@@ -979,9 +982,9 @@ const PptReport = {
     const units = data.unit ? [data.unit] : UNIT_ORDER;
     const hdr = (txt, align = 'center') => ({ text: txt, options: { bold: true, fill: { color: this.PLN.deepTeal }, color: 'FFFFFF', fontSize: 8.5, align, valign: 'middle' } });
     const headers = [hdr('ULP', 'left')];
-    if (this.state.mods.kwh && m.kwh) headers.push(hdr('kWh/MCB %'), hdr('Tunggak >7hr'));
-    if (this.state.mods.amr && m.amr) headers.push(hdr('AMR (Kend)'));
-    if (this.state.mods.kwhtua && m.kwhtua) headers.push(hdr('ODS Tua %'));
+    if (this.state.mods.kwh && m.kwh) headers.push(hdr('kWh/MCB %'), hdr('Tunggakan >7 hr'));
+    if (this.state.mods.amr && m.amr) headers.push(hdr('AMR (Kendala)'));
+    if (this.state.mods.kwhtua && m.kwhtua) headers.push(hdr('kWh Tua %'));
     if (this.state.mods.lbkb && m.lbkb) headers.push(hdr('LBKB (≥2×)'));
     if (this.state.mods.gmkpi && m.gmkpi) headers.push(hdr('GM KPI %'));
     if (this.state.mods.hargardu && m.hargardu) headers.push(hdr('HarGardu %'), hdr('Validasi %'));
@@ -1045,12 +1048,12 @@ const PptReport = {
     const pillars = [
       {
         t: '1. PERCEPATAN TUNGGAKAN & MATERIAL',
-        b: m.kwh ? `Tuntaskan ${fmt(m.kwh.over7)} gangguan >7 hr, penuhi ${fmt(m.kwh.needSum)} unit kWh meter (1P/3P), dan normalisasi ${fmt(m.kwh.sambung)} sambung langsung.` : 'Fokus penyelesaian tunggakan gangguan SLA >7 hari dan kecukupan material meter.',
+        b: m.kwh ? `Tuntaskan ${fmt(m.kwh.over7)} gangguan >7 hari, penuhi ${fmt(m.kwh.needSum)} unit kWh meter (1 Fasa/3 Fasa), dan normalisasi ${fmt(m.kwh.sambung)} sambung langsung.` : 'Fokus penyelesaian tunggakan gangguan SLA >7 hari dan kecukupan material meter.',
         c: this.PLN.red
       },
       {
         t: '2. AKSELERASI KPI & kWh TUA',
-        b: `Dorong realisasi Ganti Meter KPI${m.gmkpi ? ` (saat ini ${fmt1(m.gmkpi.pctCapai)}%)` : ''} serta prioritaskan peremajaan kWh Tua usia >30 th & penertiban kWh Valid.`,
+        b: `Dorong realisasi Ganti Meter KPI${m.gmkpi ? ` (saat ini ${fmt1(m.gmkpi.pctCapai)}%)` : ''} serta prioritaskan peremajaan kWh Tua usia >30 tahun & penertiban kWh Valid.`,
         c: this.PLN.blue
       },
       {
