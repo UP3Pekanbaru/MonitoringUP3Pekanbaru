@@ -54,7 +54,11 @@ const WaReport = {
     const over7 = pend.filter(r => r.umur != null && r.umur > 7).length;
     const ak = Kwh.agingStats(pend.filter(r => /KWH/.test(r.kelompok)));
     const am = Kwh.agingStats(pend.filter(r => /MCB/.test(r.kelompok)));
-    const dummy = Kwh.state.unit ? Kwh.mon.units.find(u => u.unit === Kwh.state.unit) : Kwh.mon.total;
+    const dummyUnit = Kwh.state.unit ? Kwh.mon.units.find(u => u.unit === Kwh.state.unit) : null;
+    const dummySum = Kwh.mon.units.reduce((a, u) => a + u.jumlah, 0);
+    const dummyStok = dummyUnit ? dummyUnit.jumlah : (dummySum || (Kwh.mon.total ? Kwh.mon.total.jumlah : 0));
+    const dummyTerpasang = Kwh.rows.filter(r => (!Kwh.state.unit || r.unit === Kwh.state.unit) && !r.done && r.tindak === 'PASANG DUMMY').length;
+    const dummySisa = dummyStok - dummyTerpasang;
     const scope = [Kwh.state.unit ? Data.shortUnit(Kwh.state.unit) : '', Kwh.periodLabel()].filter(Boolean).join(' · ');
     const lastDt = this.lastDateOf(rows) || this.lastDateOf(Kwh.rows.filter(r => !Kwh.state.unit || r.unit === Kwh.state.unit));
 
@@ -67,7 +71,7 @@ const WaReport = {
       `• Umur kWh: ${ak.count ? `*${fmt(ak.count)}* belum (terlama *${fmt(ak.max)} hr*, rata-rata ${fmt1(ak.avg)} hr)` : '0 (aman)'}`,
       `• Umur MCB/MCCB: ${am.count ? `*${fmt(am.count)}* belum (terlama *${fmt(am.max)} hr*, rata-rata ${fmt1(am.avg)} hr)` : '0 (aman)'}`,
       `• Tindak lanjut: Dummy *${fmt(cnt('PASANG DUMMY'))}* | Sambung Langsung *${fmt(cnt('SAMBUNG LANGSUNG'))}* | MCB/MCCB *${fmt(mcb)}*`,
-      `• Saldo meter dummy: *${fmt(dummy ? dummy.saldo : 0)} / ${fmt(dummy ? dummy.jumlah : 0)} unit*`
+      `• Saldo meter dummy: *${fmt(dummySisa)} / ${fmt(dummyStok)} unit*`
     ];
 
     if (withUlp && !Kwh.state.unit && (rows.length || Kwh.rows.length)) {
