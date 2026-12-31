@@ -51,9 +51,11 @@ const WaReport = {
     const am = Kwh.agingStats(pend.filter(r => /MCB/.test(r.kelompok)));
     const dummy = Kwh.state.unit ? Kwh.mon.units.find(u => u.unit === Kwh.state.unit) : Kwh.mon.total;
     const scope = [Kwh.state.unit ? Data.shortUnit(Kwh.state.unit) : '', Kwh.periodLabel()].filter(Boolean).join(' · ');
+    const lastDt = (rows.length ? rows : Kwh.rows).reduce((m, r) => (r.date && r.date > m ? r.date : m), new Date(0));
 
     const lines = [
       `⚡ *kWh & MCB GANGGUAN* (${scope})`,
+      `• Update data terakhir: *${lastDt.getTime() ? fmtDate(lastDt) : '-'}*`,
       `• Total laporan: *${fmt(rows.length)}*`,
       `• Sudah diganti: *${fmt(done)}* (${fmt1(pct(done, rows.length))}%)`,
       `• Belum diganti: *${fmt(pend.length)}*` + (pend.length ? ` (terlama *${fmt(oldest)} hari*, ${fmt(over7)} lewat 7 hari)` : ''),
@@ -211,7 +213,7 @@ const WaReport = {
     const now = new Date();
     const jam = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
     const siteUrl = /localhost|127\.0\.0\.1|^file:/.test(location.href)
-      ? 'https://mellifluous-figolla-be48d2.netlify.app/'
+      ? 'https://up3pekanbaru.github.io/MonitoringUP3Pekanbaru/'
       : location.origin + location.pathname;
 
     const parts = [

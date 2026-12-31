@@ -21,7 +21,7 @@ const WA_CFG = {
   target: 'ISI_NOMOR_WA_ATAU_ID_GRUP_DI_SINI', // contoh: '6281234567890' atau '1203630xxxx@g.us'
   webhookUrl: '', // dipakai hanya jika provider === 'webhook'
 
-  dashboardUrl: 'https://mellifluous-figolla-be48d2.netlify.app/',
+  dashboardUrl: 'https://up3pekanbaru.github.io/MonitoringUP3Pekanbaru/',
 
   kwh: {
     sheetId: '1xIE0wTQ9AVBvSG9go0KQMnTmaQdwSStiXor8dP5bOMw',
@@ -132,10 +132,12 @@ function ringkasanKwh(year, now) {
 
   const hi = shG.findIndex(r => up(r[0]).replace(/\*/g, '') === 'UNIT');
   const rows = [];
+  let lastDt = null;
   if (hi >= 0) for (let i = hi + 1; i < shG.length; i++) {
     const r = shG[i];
     const unit = normUnit(r[0]), idpel = clean(r[2]), dt = parseDate(r[1]);
     if (!unit || !idpel || !dt || dt.getFullYear() !== year) continue;
+    if (!lastDt || dt > lastDt) lastDt = dt;
     const done = /SUDAH/.test(up(r[14]));
     rows.push({
       unit, idpel, nama: clean(r[3]),
@@ -168,8 +170,10 @@ function ringkasanKwh(year, now) {
     return '• ' + label + ': *' + fmt(list.length) + '* belum (terlama *' + fmt(mx) + ' hr*, rata-rata ' + avg + ' hr)';
   };
 
+  const lastLabel = lastDt ? Utilities.formatDate(lastDt, 'Asia/Jakarta', 'dd MMM yyyy') : '-';
   const lines = [
     '⚡ *kWh & MCB GANGGUAN* (tahun ' + year + ')',
+    '• Update data terakhir: *' + lastLabel + '*',
     '• Total laporan: *' + fmt(rows.length) + '*',
     '• Sudah diganti: *' + fmt(done) + '* (' + pctStr(done, rows.length) + ')',
     '• Belum diganti: *' + fmt(pend.length) + '*' + (pend.length ? ' (terlama *' + fmt(oldest) + ' hari*, ' + fmt(over7) + ' lewat 7 hari)' : ''),
