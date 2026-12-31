@@ -40,11 +40,6 @@ const WaReport = {
     if (tasks.length) await Promise.all(tasks);
   },
 
-  lastDateOf(list) {
-    const d = (list || []).reduce((m, r) => (r.date && r.date > m ? r.date : m), new Date(0));
-    return d.getTime() ? fmtDate(d) : null;
-  },
-
   kwhBlock(withUlp, withTop) {
     if (!Kwh.loaded) return '⚡ *1. kWh & MCB GANGGUAN*\n• Data belum termuat.';
     const rows = Kwh.filtered(), pend = rows.filter(r => !r.done), done = rows.length - pend.length;
@@ -54,37 +49,54 @@ const WaReport = {
     const over7 = pend.filter(r => r.umur != null && r.umur > 7).length;
     const ak = Kwh.agingStats(pend.filter(r => /KWH/.test(r.kelompok)));
     const am = Kwh.agingStats(pend.filter(r => /MCB/.test(r.kelompok)));
-    const dummyUnit = Kwh.state.unit ? Kwh.mon.units.find(u => u.unit === Kwh.state.unit) : null;
-    const dummySum = Kwh.mon.units.reduce((a, u) => a + u.jumlah, 0);
-    const dummyStok = dummyUnit ? dummyUnit.jumlah : (dummySum || (Kwh.mon.total ? Kwh.mon.total.jumlah : 0));
-    const dummyTerpasang = Kwh.rows.filter(r => (!Kwh.state.unit || r.unit === Kwh.state.unit) && !r.done && r.tindak === 'PASANG DUMMY').length;
-    const dummySisa = dummyStok - dummyTerpasang;
+    const dummy = Kwh.state.unit ? Kwh.mon.units.find(u => u.unit === Kwh.state.unit) : Kwh.mon.total;
     const scope = [Kwh.state.unit ? Data.shortUnit(Kwh.state.unit) : '', Kwh.periodLabel()].filter(Boolean).join(' · ');
-    const lastDt = this.lastDateOf(rows) || this.lastDateOf(Kwh.rows.filter(r => !Kwh.state.unit || r.unit === Kwh.state.unit));
+
+    const maxDateOf = (list, unit) => {
+      let mx = 0;
+      for (const r of list) {
+        if (r.unit === unit && r.date) {
+          const t = +r.date;
+          if (t > mx) mx = t;
+        }
+      }
+      return mx ? new Date(mx) : null;
+    };
 
     const lines = [
       `⚡ *kWh & MCB GANGGUAN* (${scope})`,
-      `• Update data terakhir: *${lastDt || '-'}*`,
       `• Total laporan: *${fmt(rows.length)}*`,
       `• Sudah diganti: *${fmt(done)}* (${fmt1(pct(done, rows.length))}%)`,
       `• Belum diganti: *${fmt(pend.length)}*` + (pend.length ? ` (terlama *${fmt(oldest)} hari*, ${fmt(over7)} lewat 7 hari)` : ''),
       `• Umur kWh: ${ak.count ? `*${fmt(ak.count)}* belum (terlama *${fmt(ak.max)} hr*, rata-rata ${fmt1(ak.avg)} hr)` : '0 (aman)'}`,
       `• Umur MCB/MCCB: ${am.count ? `*${fmt(am.count)}* belum (terlama *${fmt(am.max)} hr*, rata-rata ${fmt1(am.avg)} hr)` : '0 (aman)'}`,
       `• Tindak lanjut: Dummy *${fmt(cnt('PASANG DUMMY'))}* | Sambung Langsung *${fmt(cnt('SAMBUNG LANGSUNG'))}* | MCB/MCCB *${fmt(mcb)}*`,
-      `• Saldo meter dummy: *${fmt(dummySisa)} / ${fmt(dummyStok)} unit*`
+      `• Saldo meter dummy: *${fmt(dummy ? dummy.saldo : 0)} / ${fmt(dummy ? dummy.jumlah : 0)} unit*`
     ];
 
-    if (withUlp && !Kwh.state.unit && (rows.length || Kwh.rows.length)) {
-      const units = sortUnits([...new Set([...UNIT_ORDER, ...rows.map(r => r.unit)])]);
-      lines.push('_Per ULP (jumlah · status · tgl update terakhir):_');
-      units.forEach(u => {
-        const ur = rows.filter(r => r.unit === u), upend = ur.filter(r => !r.done).length;
-        const uLast = this.lastDateOf(ur) || this.lastDateOf(Kwh.rows.filter(r => r.unit === u));
-        if (ur.length) {
-          lines.push(`  - ${Data.shortUnit(u)}: *${fmt(ur.length)}* (selesai ${fmt(ur.length - upend)}, belum ${fmt(upend)}) · update *${uLast || 'tgl ?'}*`);
-        } else {
-          lines.push(`  - ${Data.shortUnit(u)}: 0 laporan · ${uLast ? `update terakhir *${uLast}*` : 'belum ada data'}`);
-        }
+    if (Kwh.state.unit) {
+      const sDt = maxDateOf(rows, Kwh.state.unit);
+      const aDt = maxDateOf(Kwh.rows, Kwh.state.unit);
+      lines.push(`• Input data terakhir: *${sDt ? fmtDate(sDt) : (aDt ? `${fmtDate(aDt)} (di luar filter)` : 'Belum ada data')}*`);
+    }
+
+    if (withUlp && !Kwh.state.unit) {
+      const units = sortUnits(uniq(rows, r => r.unit));
+      if (units.length > 1) {
+        lines.push('_Per ULP:_');
+        units.forEach(u => {
+          const ur = rows.filter(r => r.unit === u), upend = ur.filter(r => !r.done).length;
+          lines.push(`  - ${Data.shortUnit(u)}: ${fmt(ur.length)} (selesai ${fmt(ur.length - upend)}, belum ${fmt(upend)})`);
+        });
+      }
+      const allUnits = [...UNIT_ORDER, ...sortUnits(uniq(Kwh.rows, r => r.unit)).filter(u => !UNIT_ORDER.includes(u))];
+      lines.push('_Input data terakhir per ULP (tgl):_');
+      allUnits.forEach(u => {
+        const sDt = maxDateOf(rows, u);
+        const aDt = maxDateOf(Kwh.rows, u);
+        if (sDt) lines.push(`  - ${Data.shortUnit(u)}: *${fmtDate(sDt)}*`);
+        else if (aDt) lines.push(`  - ${Data.shortUnit(u)}: _belum ada pada filter_ (terakhir *${fmtDate(aDt)}*)`);
+        else lines.push(`  - ${Data.shortUnit(u)}: _belum ada data_`);
       });
     }
 
