@@ -151,15 +151,27 @@ const Data = (() => {
   const up = s => clean(s).toUpperCase();
   const title = s => clean(s).toLowerCase().replace(/(^|[\s/(-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
 
+  const MONTH_TXT = { jan: 1, feb: 2, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, agu: 8, ags: 8, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, nop: 11, des: 12, dec: 12 };
   function parseDate(s, us = false) {
     if (!s) return null;
-    const m = String(s).match(/(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})(?:[, T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
-    if (!m) return null;
-    let d = us ? +m[2] : +m[1], mo = us ? +m[1] : +m[2];
-    const y = +m[3];
-    if (mo > 12) [d, mo] = [mo, d];
-    if (mo < 1 || mo > 12 || d < 1 || d > 31 || y < 2000 || y > new Date().getFullYear() + 1) return null; // tahun salah ketik (mis. 3036) diabaikan
-    return new Date(y, mo - 1, d, +m[4] || 0, +m[5] || 0, +m[6] || 0);
+    const str = String(s);
+    const maxY = new Date().getFullYear() + 1;
+    const m = str.match(/(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4}|\d{2})(?:[, T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+    if (m) {
+      let d = us ? +m[2] : +m[1], mo = us ? +m[1] : +m[2];
+      const rawY = +m[3];
+      const y = rawY < 100 ? 2000 + rawY : rawY;
+      if (mo > 12) [d, mo] = [mo, d];
+      if (mo < 1 || mo > 12 || d < 1 || d > 31 || y < 2000 || y > maxY) return null; // tahun salah ketik (mis. 3036) diabaikan
+      return new Date(y, mo - 1, d, +m[4] || 0, +m[5] || 0, +m[6] || 0);
+    }
+    const mt = str.match(/(\d{1,2})\s+([A-Za-z]{3,})\s+(\d{4})/);
+    if (mt) {
+      const mo = MONTH_TXT[mt[2].slice(0, 3).toLowerCase()];
+      const d = +mt[1], y = +mt[3];
+      if (mo && d >= 1 && d <= 31 && y >= 2000 && y <= maxY) return new Date(y, mo - 1, d);
+    }
+    return null;
   }
 
   function normUnit(s) {
@@ -273,13 +285,16 @@ const Data = (() => {
       const idpel = clean(r[2]);
       const unit = normUnit(r[0]);
       if (!unit || !idpel) continue;
-      const date = parseDate(r[1]);
+      const yCol = +r[23], mCol = +r[21];
+      let date = parseDate(r[1]);
+      if (date && mCol >= 1 && mCol <= 12 && date.getMonth() + 1 !== mCol && date.getDate() === mCol) {
+        date = new Date(date.getFullYear(), mCol - 1, date.getMonth() + 1, date.getHours(), date.getMinutes(), date.getSeconds());
+      }
       const proses = up(r[14]);
       const pdlRaw = up(r[13]);
       const pdl = /TIDAK\s*PERLU/.test(pdlRaw) ? 'TIDAK PERLU' : /SUDAH/.test(pdlRaw) ? 'SUDAH' : 'BELUM';
       const done = /SUDAH/.test(proses);
       const tindak = up(r[8]);
-      const yCol = +r[23], mCol = +r[21];
       const year = date ? date.getFullYear() : (yCol >= 2000 && yCol <= now.getFullYear() + 1 ? yCol : null);
       const month = date ? date.getMonth() : (mCol >= 1 && mCol <= 12 ? mCol - 1 : null);
       const dayaRaw = clean(r[6]);

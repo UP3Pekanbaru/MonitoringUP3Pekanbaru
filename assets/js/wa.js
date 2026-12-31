@@ -40,6 +40,11 @@ const WaReport = {
     if (tasks.length) await Promise.all(tasks);
   },
 
+  lastDateOf(list) {
+    const d = (list || []).reduce((m, r) => (r.date && r.date > m ? r.date : m), new Date(0));
+    return d.getTime() ? fmtDate(d) : null;
+  },
+
   kwhBlock(withUlp, withTop) {
     if (!Kwh.loaded) return '⚡ *1. kWh & MCB GANGGUAN*\n• Data belum termuat.';
     const rows = Kwh.filtered(), pend = rows.filter(r => !r.done), done = rows.length - pend.length;
@@ -51,11 +56,11 @@ const WaReport = {
     const am = Kwh.agingStats(pend.filter(r => /MCB/.test(r.kelompok)));
     const dummy = Kwh.state.unit ? Kwh.mon.units.find(u => u.unit === Kwh.state.unit) : Kwh.mon.total;
     const scope = [Kwh.state.unit ? Data.shortUnit(Kwh.state.unit) : '', Kwh.periodLabel()].filter(Boolean).join(' · ');
-    const lastDt = (rows.length ? rows : Kwh.rows).reduce((m, r) => (r.date && r.date > m ? r.date : m), new Date(0));
+    const lastDt = this.lastDateOf(rows) || this.lastDateOf(Kwh.rows.filter(r => !Kwh.state.unit || r.unit === Kwh.state.unit));
 
     const lines = [
       `⚡ *kWh & MCB GANGGUAN* (${scope})`,
-      `• Update data terakhir: *${lastDt.getTime() ? fmtDate(lastDt) : '-'}*`,
+      `• Update data terakhir: *${lastDt || '-'}*`,
       `• Total laporan: *${fmt(rows.length)}*`,
       `• Sudah diganti: *${fmt(done)}* (${fmt1(pct(done, rows.length))}%)`,
       `• Belum diganti: *${fmt(pend.length)}*` + (pend.length ? ` (terlama *${fmt(oldest)} hari*, ${fmt(over7)} lewat 7 hari)` : ''),
@@ -65,15 +70,18 @@ const WaReport = {
       `• Saldo meter dummy: *${fmt(dummy ? dummy.saldo : 0)} / ${fmt(dummy ? dummy.jumlah : 0)} unit*`
     ];
 
-    if (withUlp && !Kwh.state.unit && rows.length) {
-      const units = sortUnits(uniq(rows, r => r.unit));
-      if (units.length > 1) {
-        lines.push('_Per ULP:_');
-        units.forEach(u => {
-          const ur = rows.filter(r => r.unit === u), upend = ur.filter(r => !r.done).length;
-          lines.push(`  - ${Data.shortUnit(u)}: ${fmt(ur.length)} (selesai ${fmt(ur.length - upend)}, belum ${fmt(upend)})`);
-        });
-      }
+    if (withUlp && !Kwh.state.unit && (rows.length || Kwh.rows.length)) {
+      const units = sortUnits([...new Set([...UNIT_ORDER, ...rows.map(r => r.unit)])]);
+      lines.push('_Per ULP (jumlah · status · tgl update terakhir):_');
+      units.forEach(u => {
+        const ur = rows.filter(r => r.unit === u), upend = ur.filter(r => !r.done).length;
+        const uLast = this.lastDateOf(ur) || this.lastDateOf(Kwh.rows.filter(r => r.unit === u));
+        if (ur.length) {
+          lines.push(`  - ${Data.shortUnit(u)}: *${fmt(ur.length)}* (selesai ${fmt(ur.length - upend)}, belum ${fmt(upend)}) · update *${uLast || 'tgl ?'}*`);
+        } else {
+          lines.push(`  - ${Data.shortUnit(u)}: 0 laporan · ${uLast ? `update terakhir *${uLast}*` : 'belum ada data'}`);
+        }
+      });
     }
 
     if (withTop && pend.some(r => r.umur != null)) {

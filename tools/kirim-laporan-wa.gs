@@ -132,15 +132,18 @@ function ringkasanKwh(year, now) {
 
   const hi = shG.findIndex(r => up(r[0]).replace(/\*/g, '') === 'UNIT');
   const rows = [];
-  let lastDt = null;
   if (hi >= 0) for (let i = hi + 1; i < shG.length; i++) {
     const r = shG[i];
-    const unit = normUnit(r[0]), idpel = clean(r[2]), dt = parseDate(r[1]);
+    const unit = normUnit(r[0]), idpel = clean(r[2]);
+    let dt = parseDate(r[1]);
+    const mCol = +r[21];
+    if (dt && mCol >= 1 && mCol <= 12 && dt.getMonth() + 1 !== mCol && dt.getDate() === mCol) {
+      dt = new Date(dt.getFullYear(), mCol - 1, dt.getMonth() + 1);
+    }
     if (!unit || !idpel || !dt || dt.getFullYear() !== year) continue;
-    if (!lastDt || dt > lastDt) lastDt = dt;
     const done = /SUDAH/.test(up(r[14]));
     rows.push({
-      unit, idpel, nama: clean(r[3]),
+      unit, idpel, nama: clean(r[3]), dt,
       kelompok: up(r[7]), tindak: up(r[8]), done,
       umur: done ? 0 : Math.max(0, Math.floor((now - dt) / 86400000))
     });
@@ -170,18 +173,31 @@ function ringkasanKwh(year, now) {
     return '• ' + label + ': *' + fmt(list.length) + '* belum (terlama *' + fmt(mx) + ' hr*, rata-rata ' + avg + ' hr)';
   };
 
-  const lastLabel = lastDt ? Utilities.formatDate(lastDt, 'Asia/Jakarta', 'dd MMM yyyy') : '-';
+  const lastAllDt = rows.reduce((m, r) => (r.dt > m ? r.dt : m), new Date(0));
+  const fmtTgl = d => d && d.getTime() ? Utilities.formatDate(d, 'Asia/Jakarta', 'dd MMM yyyy') : '-';
+
   const lines = [
     '⚡ *kWh & MCB GANGGUAN* (tahun ' + year + ')',
-    '• Update data terakhir: *' + lastLabel + '*',
+    '• Update data terakhir: *' + (lastAllDt.getTime() ? fmtTgl(lastAllDt) : '-') + '*',
     '• Total laporan: *' + fmt(rows.length) + '*',
     '• Sudah diganti: *' + fmt(done) + '* (' + pctStr(done, rows.length) + ')',
     '• Belum diganti: *' + fmt(pend.length) + '*' + (pend.length ? ' (terlama *' + fmt(oldest) + ' hari*, ' + fmt(over7) + ' lewat 7 hari)' : ''),
     ageStr('Umur kWh', pend.filter(r => /KWH/.test(r.kelompok))),
     ageStr('Umur MCB/MCCB', pend.filter(r => /MCB/.test(r.kelompok))),
     '• Tindak lanjut: Dummy *' + fmt(dummy) + '* | Sambung Langsung *' + fmt(langsung) + '* | MCB/MCCB *' + fmt(mcb) + '*',
-    '• Saldo meter dummy: *' + fmt(dummySaldo) + ' / ' + fmt(dummyJumlah) + ' unit*'
+    '• Saldo meter dummy: *' + fmt(dummySaldo) + ' / ' + fmt(dummyJumlah) + ' unit*',
+    '_Per ULP (jumlah · status · tgl update terakhir):_'
   ];
+
+  const ULP_ORDER = ['ULP KOTA TIMUR', 'ULP KOTA BARAT', 'ULP SIMPANG TIGA', 'ULP RUMBAI', 'ULP PANAM', 'ULP PERAWANG', 'ULP SIAK', 'ULP PANGKALAN KERINCI'];
+  ULP_ORDER.forEach(u => {
+    const ur = rows.filter(r => r.unit === u);
+    const upend = ur.filter(r => !r.done).length;
+    const uMax = ur.reduce((m, r) => (r.dt > m ? r.dt : m), new Date(0));
+    lines.push(ur.length
+      ? '  - ' + shortUnit(u) + ': *' + fmt(ur.length) + '* (selesai ' + fmt(ur.length - upend) + ', belum ' + fmt(upend) + ') · update *' + fmtTgl(uMax) + '*'
+      : '  - ' + shortUnit(u) + ': 0 laporan · belum ada data');
+  });
 
   if (pend.length) {
     lines.push('_Prioritas belum diganti terlama:_');
@@ -276,16 +292,27 @@ function normUnit(s) {
 }
 
 function parseDate(v) {
+  const maxY = new Date().getFullYear() + 1;
   if (v instanceof Date && !isNaN(v.getTime())) {
     const y = v.getFullYear();
-    return y >= 2000 && y <= new Date().getFullYear() + 1 ? v : null;
+    return y >= 2000 && y <= maxY ? v : null;
   }
-  const m = String(v || '').match(/(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/);
-  if (!m) return null;
-  let d = +m[1], mo = +m[2], y = +m[3];
-  if (mo > 12) { const t = d; d = mo; mo = t; }
-  if (mo < 1 || mo > 12 || d < 1 || d > 31 || y < 2000 || y > new Date().getFullYear() + 1) return null;
-  return new Date(y, mo - 1, d);
+  const str = String(v || '');
+  const m = str.match(/(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4}|\d{2})/);
+  if (m) {
+    let d = +m[1], mo = +m[2], rawY = +m[3];
+    const y = rawY < 100 ? 2000 + rawY : rawY;
+    if (mo > 12) { const t = d; d = mo; mo = t; }
+    if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31 && y >= 2000 && y <= maxY) return new Date(y, mo - 1, d);
+    return null;
+  }
+  const mTxt = { jan: 1, feb: 2, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, agu: 8, ags: 8, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, nop: 11, des: 12, dec: 12 };
+  const mt = str.match(/(\d{1,2})\s+([A-Za-z]{3,})\s+(\d{4})/);
+  if (mt) {
+    const mo = mTxt[mt[2].slice(0, 3).toLowerCase()], d = +mt[1], y = +mt[3];
+    if (mo && d >= 1 && d <= 31 && y >= 2000 && y <= maxY) return new Date(y, mo - 1, d);
+  }
+  return null;
 }
 
 function catPerbaikan(s) {
